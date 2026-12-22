@@ -547,9 +547,19 @@ async def t_layout(b):
     check(await pg.evaluate("document.documentElement.scrollWidth<=360&&$('#lyc').getBoundingClientRect().width<360"), 'no celular a folha cabe na tela')
     c.no_errors()
 
+async def t_fontes(b):
+  async with Ctx(b) as c:
+    pg = await c.page('fontes', init="window.INK_FB={};"); await pg.wait_for_selector('.home', timeout=20000)
+    await new_project(pg, 'book', 'Fontes'); await pg.evaluate("pickFont('Lora'),0"); await pg.wait_for_selector('.fp-item')
+    r = await pg.evaluate("$$('.fp-item').map(b=>[b.dataset.f,getComputedStyle(b.querySelector('.s')).fontFamily]).filter(([n,f])=>!f.replace(/[\"']/g,'').startsWith(n+','))")
+    check(r == [] and await pg.locator('.fp-item').count() > 25, f'cada amostra usa a sua própria fonte ({r[:3]})')
+    await pg.click('.dlg-f .btn'); await pg.evaluate("showView('style')"); await pg.wait_for_selector('.fontbtn')
+    check('Literata' in await pg.evaluate("P().settings.headFont='Literata';RENDER.style();getComputedStyle($('.fontbtn[data-k=headFont]')).fontFamily"), 'botão de fonte em Estilo do livro também')
+    c.no_errors()
+
 TESTS = [('modo_local', t_modo_local), ('conta_nuvem', t_conta_nuvem), ('economia', t_economia), ('mesa_visitante', t_mesa_visitante),
          ('combate', t_combate), ('mapa_secreto', t_mapa_secreto), ('coautoria', t_coautoria), ('moderacao_conta', t_moderacao_conta),
-         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout)]
+         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes)]
 
 async def main():
   only = sys.argv[1:]; fails = []

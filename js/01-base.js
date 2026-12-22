@@ -262,11 +262,11 @@ const loadedFonts=new Set();
 function loadFont(name){
  if(!name||loadedFonts.has(name))return;
  const f=FONTS.find(x=>x[0]===name);
- if(f){loadedFonts.add(name);const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[2]+'&display=swap';document.head.appendChild(l);return}
+ if(f){loadedFonts.add(name);const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[2]+'&display=swap';l.onerror=()=>{loadedFonts.delete(name);l.remove()};document.head.appendChild(l);return}
  const p=P();const c=p&&p.settings.customFonts.find(x=>x.name===name);
  if(c){loadedFonts.add(name);try{const ff=new FontFace(c.name,`url(${c.src})`);ff.load().then(x=>document.fonts.add(x)).catch(()=>toast('Não consegui carregar a fonte '+c.name,'err'))}catch{}}
 }
-function fontStack(n){const f=FONTS.find(x=>x[0]===n);const fb=f&&/Sem serifa|ficção|Terror/i.test(f[1])?'sans-serif':'serif';return `"${n}", ${fb}`}
+function fontStack(n){const f=FONTS.find(x=>x[0]===n);const fb=f&&/Sem serifa|ficção|Terror/i.test(f[1])?'sans-serif':'serif';return `'${n}', ${fb}`}  // aspas simples: vai dentro de style="…"
 function loadProjectFonts(){const s=P().settings;s.customFonts.forEach(c=>loadFont(c.name));[s.bodyFont,s.headFont,s.wm.font].forEach(loadFont)}
 
 /* ============ UI básicos ============ */

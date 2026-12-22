@@ -251,7 +251,7 @@ body.focus .write{grid-template-columns:1fr auto}
 .fp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .fp-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);text-align:left}
 .fp-item:hover,.fp-item.on{border-color:var(--accent)}
-.fp-item .s{font-size:22px;line-height:1.2;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-item .s{font-size:22px;line-height:1.5;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fp-item small{font-family:var(--ui);color:var(--muted);font-size:11px}
 .fp-cat{font:600 13px var(--disp);color:var(--muted);margin:16px 0 8px;text-transform:uppercase;letter-spacing:.08em}
 .fmt{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px}
