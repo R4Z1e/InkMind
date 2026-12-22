@@ -1,9 +1,10 @@
 /* ============ v14: paginação real (A4…), sumário com páginas, réguas e visualização de impressão ============ */
 const MMPX=96/25.4;
 const MARGINS={normal:['Normal — 2,5 × 3 cm',[25,30,25,30]],estreita:['Estreita — 1,5 cm',[15,15,15,15]],abnt:['ABNT — 3 × 2 cm',[30,20,20,30]],livro:['Livro — 2 × 1,7 cm',[20,17,22,17]],larga:['Larga — 2,5 × 5 cm',[25,50,25,50]]};
-function prCfg(p=P()){const s=p.settings,pr=s.print=s.print||{},page=pr.page||'a4',pg=PAGES[page]||PAGES.a4,small=page==='a5'||page==='6x9',mg=pr.mg||(small?'livro':'normal');
- const m=(mg==='custom'&&Array.isArray(pr.m)&&pr.m.length===4?pr.m:(MARGINS[mg]||MARGINS.normal)[1]).map(v=>v*MMPX);
- return{page,pg,mg,mm:mg==='custom'&&pr.m?pr.m:(MARGINS[mg]||MARGINS.normal)[1],m,pt:+pr.pt||(small?10.5:12),header:!!pr.header,recto:!!pr.recto,spread:!!pr.spread,W:pg.w*MMPX,H:pg.h*MMPX,ind:s.indentEm??1.5}}
+function prCfg(p=P()){const s=p.settings,pr=s.print=s.print||{},page=PAGES[pr.page]?pr.page:'a4';let pg=PAGES[page];if(page==='custom')pg={...pg,w:pr.cw||140,h:pr.ch||210,fmt:[pr.cw||140,pr.ch||210]};if(pr.land&&pg.w<pg.h)pg={...pg,w:pg.h,h:pg.w,fmt:Array.isArray(pg.fmt)?[pg.h,pg.w]:pg.fmt};
+ const small=pg.w<175,LM=typeof lyMargins==='function'?lyMargins(p,pg):null,mg=LM?'layout':pr.mg||(small?'livro':'normal');
+ const m=(LM||(mg==='custom'&&Array.isArray(pr.m)&&pr.m.length===4?pr.m:(MARGINS[mg]||MARGINS.normal)[1])).map(v=>v*MMPX);
+ return{page,pg,mg,mm:LM?LM:mg==='custom'&&pr.m?pr.m:(MARGINS[mg]||MARGINS.normal)[1],m,pt:+pr.pt||(small?10.5:12),header:!!pr.header,recto:!!pr.recto,spread:!!pr.spread,W:pg.w*MMPX,H:pg.h*MMPX,ind:s.indentEm??1.5}}
 const PG_CSS=`.pg .pgfn{position:absolute;line-height:1.35;color:#1b1b1b}.pgfn .fnsep{width:32%;border-top:1px solid #999;margin:0 0 .35em}.pgfn p{margin:0 0 .18em;text-indent:0;text-align:left}.pgfn sup{font-size:.75em;line-height:0;margin-right:.15em}.pgc sup{line-height:0}.pg{position:relative;background:#fff;color:#1b1b1b;overflow:hidden;box-sizing:border-box;flex:none}.pg .pgc{position:absolute;overflow:hidden}.pg .pgh,.pg .pgf{position:absolute;left:0;right:0;text-align:center;font:9pt Georgia,serif;color:#777;letter-spacing:.04em}.pg .pgh{font-style:italic}
 .pgc .split-b{text-indent:0!important}.pgc .split-b .dc{display:none}.pgc .tocl{display:flex;align-items:baseline;gap:6px;text-indent:0!important;margin:.4em 0!important;text-align:left!important}.pgc .tocl .tt{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pgc .tocl .dots{flex:1 1 20px;border-bottom:1.5px dotted #999;transform:translateY(-.3em);min-width:12px}.pgc .tocl .pn{flex:none;min-width:2em;text-align:right}.pgc .tocl.tocpart{font-weight:700;margin-top:1em!important}.pgc .tocl.tocpart .dots,.pgc .tocl.tocpart .pn{visibility:hidden}
 .pgc .tp-wrap{display:flex;flex-direction:column;justify-content:center}.pgc .pp-wrap{display:flex;flex-direction:column;justify-content:center}.pgc .pp-wrap .partpg{padding-top:0}.pgc .chead h1{margin-top:.2em}`;
@@ -59,16 +60,16 @@ async function paginate(chs,o,onProg){const p=P(),s=p.settings,c=prCfg(p),px=c.p
  onProg&&onProg(1);return{host,pages:pages.map(x=>x.el),starts,cfg:c}}
 /* PDF a partir das páginas (o sumário bate com as páginas reais) */
 async function exportPDF(chs,name,b){b.set('Carregando gerador de PDF…');await loadScript(LIB.html2pdf);const p=P(),s=p.settings,x=S.exp;
- b.set('Paginando…');const r=await paginate(chs,pgOpts(),f=>b.set('Paginando… '+Math.round(f*100)+'%'));const c=r.cfg,fmt=c.pg.fmt;
+ b.set('Paginando…');const r=await paginate(chs,pgOpts(),f=>b.set('Paginando… '+Math.round(f*100)+'%'));const c=r.cfg,fmt=c.pg.fmt,ori=c.pg.w>c.pg.h?'landscape':'portrait';
  try{await document.fonts.ready;await waitImgs(r.host);
-  const links=[];r.pages.forEach((pg,i)=>{const pr=pg.getBoundingClientRect();$$('[data-toc],[data-tocp],[data-toca]',pg).forEach(e=>{const t=+e.querySelector('.pn').textContent;if(!t)return;const er=e.getBoundingClientRect();links.push({pg:i+1,to:t,x:(er.left-pr.left)/MMPX,y:(er.top-pr.top)/MMPX,w:er.width/MMPX,h:er.height/MMPX})})});
+  const links=[];r.pages.forEach((pg,i)=>{const pr=pg.getBoundingClientRect();$$('[data-toc],[data-tocp],[data-toca]',pg).forEach(e=>{const pn=e.querySelector('.pn'),t=+(pn.dataset.p||pn.textContent);if(!t)return;const er=e.getBoundingClientRect();links.push({pg:i+1,to:t,x:(er.left-pr.left)/MMPX,y:(er.top-pr.top)/MMPX,w:er.width/MMPX,h:er.height/MMPX})})});
   const tiny=document.createElement('div');tiny.style.cssText='width:40px;height:20px;background:#fff';tiny.textContent='.';
-  const pdf0=await html2pdf().set({margin:0,jsPDF:{unit:'mm',format:fmt,orientation:'portrait'},html2canvas:{scale:1,logging:false}}).from(tiny).toPdf().get('pdf');
-  const pdf=pdf0;pdf.addPage(fmt,'portrait');pdf.deletePage(1);
+  const pdf0=await html2pdf().set({margin:0,jsPDF:{unit:'mm',format:fmt,orientation:ori},html2canvas:{scale:1,logging:false}}).from(tiny).toPdf().get('pdf');
+  const pdf=pdf0;pdf.addPage(fmt,ori);pdf.deletePage(1);
   const scale=r.pages.length>250?1.5:2;
   for(let i=0;i<r.pages.length;i++){b.set(`Desenhando página ${i+1} de ${r.pages.length}…`);
-   const cv=await html2pdf().set({margin:0,html2canvas:{scale,useCORS:true,backgroundColor:'#ffffff',logging:false},jsPDF:{unit:'mm',format:fmt,orientation:'portrait'}}).from(r.pages[i]).toCanvas().get('canvas');
-   if(i>0)pdf.addPage(fmt,'portrait');pdf.setPage(i+1);pdf.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',0,0,c.pg.w,c.pg.h,undefined,'FAST');cv.width=cv.height=1}
+   const cv=await html2pdf().set({margin:0,html2canvas:{scale,useCORS:true,backgroundColor:'#ffffff',logging:false},jsPDF:{unit:'mm',format:fmt,orientation:ori}}).from(r.pages[i]).toCanvas().get('canvas');
+   if(i>0)pdf.addPage(fmt,ori);pdf.setPage(i+1);pdf.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',0,0,c.pg.w,c.pg.h,undefined,'FAST');cv.width=cv.height=1}
   links.forEach(l=>{try{pdf.setPage(l.pg);pdf.link(l.x,l.y,l.w,l.h,{pageNumber:l.to})}catch{}});
   if(x.wm&&s.wm.enabled){b.set('Aplicando marca d’água…');await watermarkPdf(pdf,s.wm,c.pg.w)}
   pdf.setProperties({title:p.title,author:p.author||'',creator:'Inkmind'});await saveFile(name+'.pdf',pdf.output('blob'));
@@ -104,7 +105,7 @@ RENDER.print=async()=>{const p=P(),x=S.exp,c=prCfg(p);if(!x.page||!PAGES[x.page]
  $('#pvGo').onchange=e=>pvGoto(+e.target.value);
  $('#pvPdf').onclick=async()=>{const chs=await gather();if(!chs.length){toast('Nada para exportar.','err');return}const b=busy('Gerando PDF…');try{await exportPDF(chs,slug(p.title)+(x.scope==='cur'?'-'+slug(chs[0].title):''),b)}catch(e){console.error(e);toast('Falha ao gerar o PDF: '+(e.message||e),'err')}finally{b.done()}};
  $('#pvPrint').onclick=printPages;
- $('#pvPages').onclick=e=>{const t=e.target.closest('[data-toc],[data-tocp],[data-toca]');if(t){const n=+t.querySelector('.pn').textContent;if(n)pvGoto(n)}};
+ $('#pvPages').onclick=e=>{const t=e.target.closest('[data-toc],[data-tocp],[data-toca]');if(t){const pn=t.querySelector('.pn'),n=+(pn.dataset.p||pn.textContent);if(n)pvGoto(n)}};
  repaginate()};
 function pvFit(){const sc=$('#pvScroll'),c=prCfg();if(!sc)return 1;const sp=c.spread?2:1;return clamp((sc.clientWidth-48)/(c.W*sp+(sp-1)*16),.2,1.5)}
 function pvZoomApply(){const z=S.pvZoom||pvFit(),box=$('#pvPages');if(!box)return;box.style.zoom=z;const zv=$('#pvZv');if(zv)zv.textContent=Math.round(z*100)+'%'}
@@ -117,7 +118,7 @@ async function repaginate(){const box=$('#pvPages');if(!box)return;const seq=++P
  if(S.exp.wm&&p.settings.wm.enabled){const ov=document.createElement('div');await renderWmLayer(ov,true);$$('.pg',box).forEach(pg=>{const o=document.createElement('div');o.className='pg-wm';o.style.cssText=ov.style.cssText;pg.appendChild(o)})}
  pvLayout();if(info)info.textContent=`${r.pages.length} página${r.pages.length>1?'s':''} · ${c.pg.l.split(' (')[0]} · ${c.pt} pt`;
  const go=$('#pvGo');if(go)go.max=r.pages.length;
- const stl=$('#pvStarts');if(stl)stl.innerHTML=`<label class="f">Onde cada capítulo começa</label>${chs.map(ch=>`<button class="pv-st" data-go="${r.starts[ch.id]||''}"><span>${p.type==='rpg'||!ch.n?'':ch.n+'. '}${esc(ch.title)}</span><b>p. ${r.starts[ch.id]||'—'}</b></button>`).join('')}`;
+ const stl=$('#pvStarts');if(stl)stl.innerHTML=`<label class="f">Onde cada capítulo começa</label>${chs.map(ch=>`<button class="pv-st" data-go="${r.starts[ch.id]||''}"><span>${p.type==='rpg'||!ch.n?'':ch.n+'. '}${esc(ch.title)}</span><b>p. ${r.starts[ch.id]?((r.labels&&r.labels[r.starts[ch.id]-1])||r.starts[ch.id]):'—'}</b></button>`).join('')}`;
  $$('[data-go]',stl).forEach(b=>b.onclick=()=>pvGoto(+b.dataset.go))}
 async function printPages(){const pages=$$('#pvPages .pg');if(!pages.length){toast('Espere a paginação terminar.');return}const c=prCfg();const ifr=document.createElement('iframe');ifr.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';document.body.appendChild(ifr);
  try{const d=ifr.contentDocument;d.open();d.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(P().title)}</title>${$$('link[rel=stylesheet]').map(l=>l.outerHTML).join('')}<style>${($('#pgStyle')||{}).textContent||''}${PG_CSS}@page{size:${c.pg.w}mm ${c.pg.h}mm;margin:0}html,body{margin:0;background:#fff}.pg{break-after:page;page-break-after:always}.pg:last-child{break-after:auto}.pg-wm{position:absolute;inset:0;pointer-events:none}</style></head><body>${pages.map(p=>p.outerHTML).join('')}</body></html>`);d.close();
@@ -142,7 +143,7 @@ function bindHR(cv){let st=null;const geo=()=>{const c=prCfg(),z=parseFloat($('#
   if(st.k==='L'){mm[3]=clamp(mmv,5,c.pg.w-mm[1]-40);tip='Margem esquerda '+(mm[3]/10).toFixed(1).replace('.',',')+' cm'}else if(st.k==='R'){mm[1]=clamp(c.pg.w-mmv,5,c.pg.w-mm[3]-40);tip='Margem direita '+(mm[1]/10).toFixed(1).replace('.',',')+' cm'}else{ind=clamp(mmv-mm[3],0,40);tip='Recuo '+(ind/10).toFixed(1).replace('.',',')+' cm'}
   st.mm=mm;st.ind=ind;drawHR(cv,c,z,{mm,ind,tip,px})};
  cv.onpointerdown=e=>{const k=hit(e);if(!k)return;const{c}=geo();st={k,mm:c.mm.slice(),ind:c.ind*c.pt*.3528};cv.setPointerCapture(e.pointerId)};
- cv.onpointerup=()=>{if(!st)return;const p=P(),pr=p.settings.print=p.settings.print||{},c=prCfg();if(st.k==='ind')p.settings.indentEm=Math.round(st.ind/(c.pt*.3528)*100)/100;else{pr.mg='custom';pr.m=st.mm.map(v=>Math.round(v))}st=null;saveProject();applyRuler();toast('Formatação de página atualizada — vale para a impressão e o PDF')}}
+ cv.onpointerup=()=>{if(!st)return;const p=P(),pr=p.settings.print=p.settings.print||{},c=prCfg();if(st.k==='ind')p.settings.indentEm=Math.round(st.ind/(c.pt*.3528)*100)/100;else if(typeof lySetMargins!=='function'||!lySetMargins(st.mm.map(v=>Math.round(v)))){pr.mg='custom';pr.m=st.mm.map(v=>Math.round(v))}st=null;saveProject();applyRuler();toast('Formatação de página atualizada — vale para a impressão e o PDF')}}
 const drawGuides=debounce(()=>{const paper=$('#paper');if(!paper||!paper.classList.contains('printlay'))return;const c=prCfg(),CH=c.H-c.m[0]-c.m[2],vr=$('.vrul',paper);$$('.pbreak',paper).forEach(e=>e.remove());const h=paper.scrollHeight;
  if(vr){vr.style.height=h+'px';vr.innerHTML=''}const n=Math.floor((h-c.m[0]-c.m[2]-1)/CH);
  for(let k=1;k<=n;k++){const y=c.m[0]+k*CH,g=document.createElement('div');g.className='pbreak';g.style.top=y+'px';g.innerHTML=`<span>≈ página ${k+1}</span>`;paper.appendChild(g)}

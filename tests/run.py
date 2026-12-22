@@ -507,9 +507,49 @@ async def t_offline_mesa(b):
     check(await m.evaluate('S.offGame===false') and 'sincronizada' in txt, f'internet de volta: mesa sincronizada ({txt[:120]})')
     c.no_errors()
 
+async def t_layout(b):
+  async with Ctx(b) as c:
+    pg = await c.page('layout', init="window.INK_FB={};"); await pg.wait_for_selector('.home', timeout=20000)
+    await new_project(pg, 'book', 'Livro Montado')
+    await pg.evaluate("(async()=>{const c=P().chapters[0];P().author='Autora';c.title='O Despertar';S.cache[c.id]={html:LY_FILL.repeat(12),notes:''};await openChapter(c.id)})()")
+    antes = await pg.evaluate("(async()=>{const r=await paginate(await gather(),pgOpts());const n=r.pages.length;r.host.remove();return [n,!!lyOf(),!!r.kinds]})()")
+    check(antes[1] is False and antes[2] is False, 'sem layout próprio, a paginação antiga continua valendo')
+    await pg.click('#tabs [data-v=layout]'); await pg.wait_for_selector('#lycP .pg')
+    check(await pg.locator('.lye-tpl').count() >= 12, 'aba Layout da página abre com os modelos prontos')
+    await pg.click('[data-tpl=rpg]'); await pg.click('.dlg-f .btn.primary'); await pg.wait_for_timeout(900)
+    check(await pg.evaluate("!!lyOf()&&prCfg().page==='a4'&&P().settings.layout.pages.open.find(e=>e.t==='body').cols===2"), 'modelo Manual de RPG aplicado (A4, 2 colunas)')
+    # arrastar um elemento com o mouse
+    await pg.click('[data-pg=text]'); await pg.wait_for_timeout(700); await pg.click('[data-add=text]'); await pg.wait_for_timeout(700)
+    x0 = await pg.evaluate('[lySelE().x,lySelE().y]'); h = await pg.locator('.lyh.on').bounding_box()
+    await pg.mouse.move(h['x'] + h['width'] / 2, h['y'] + h['height'] / 2); await pg.mouse.down(); await pg.keyboard.down('Alt'); await pg.mouse.move(h['x'] + h['width'] / 2 - 60, h['y'] + h['height'] / 2 + 50, steps=6); await pg.mouse.up(); await pg.keyboard.up('Alt'); await pg.wait_for_timeout(700)
+    x1 = await pg.evaluate('[lySelE().x,lySelE().y]'); check(x1[0] < x0[0] - 5 and x1[1] > x0[1] + 5, f'arrastar move o elemento ({x0} → {x1})')
+    w0 = await pg.evaluate('lySelE().w'); d = await pg.locator('.lyh.on [data-d=se]').bounding_box()
+    await pg.mouse.move(d['x'] + 5, d['y'] + 5); await pg.mouse.down(); await pg.mouse.move(d['x'] + 45, d['y'] + 25, steps=5); await pg.mouse.up(); await pg.wait_for_timeout(700)
+    check(await pg.evaluate('lySelE().w') > w0 + 4, 'puxar a alça muda o tamanho')
+    # o texto contorna o elemento
+    r = await pg.evaluate("""(async()=>{const e=lySelE();Object.assign(e,{x:70,y:120,w:50,h:40,wrap:1});lyCommit();const r=await lyPaginate(await gather(),{title:true,toc:true,numbers:true});const i=r.kinds.indexOf('text'),pg=r.pages[i],m=pg.getBoundingClientRect(),q=pg.querySelector('[data-e="'+e.id+'"]').getBoundingClientRect();let hit=0;pg.querySelectorAll('.pgc p').forEach(p=>{const g=document.createRange();g.selectNodeContents(p);for(const b of g.getClientRects())if(b.right>q.left+2&&b.left<q.right-2&&b.bottom>q.top+2&&b.top<q.bottom-2)hit++});
+      const over=r.pages.filter(p=>[...p.querySelectorAll('.pgc')].some(c=>{const k=[...c.children].filter(x=>!x.classList.contains('ly-x')).pop();return k&&k.getBoundingClientRect().bottom>c.getBoundingClientRect().bottom+2})).length;const txt=r.pages.map(p=>[...p.querySelectorAll('.pgc')].map(c=>c.textContent).join('')).join('').replace(/\\s+/g,'').length;const src=(await gather()).map(c=>{const d=document.createElement('div');d.innerHTML=c.html;return d.textContent}).join('').replace(/\\s+/g,'').length;const o={hit,over,ratio:txt/src,kinds:r.kinds.join(','),n:r.pages.length};r.host.remove();return o})()""")
+    check(r['hit'] == 0, f'o texto contorna o elemento marcado ({r["kinds"]})'); check(r['over'] == 0 and abs(r['ratio'] - 1) < .02, f'nenhum texto cortado nem perdido ({r["ratio"]:.3f})')
+    # desfazer e refazer
+    n = await pg.evaluate('lyArr().length'); await pg.click('[data-ly=del]'); await pg.wait_for_timeout(300); a = await pg.evaluate('lyArr().length'); await pg.click('[data-ly=undo]'); await pg.wait_for_timeout(500)
+    check(a == n - 1 and await pg.evaluate('lyArr().length') == n, 'apagar e desfazer')
+    # página extra, numeração a partir do 1º capítulo e folha própria
+    await pg.click('[data-ly=extra]'); await pg.click('[data-x=dedic]'); await pg.wait_for_timeout(500)
+    k = await pg.evaluate("(async()=>{lyL().num={from:'body',front:'none'};lyCommit();const r=await paginate(await gather(),pgOpts());const o=[r.kinds.join(','),r.labels.join(','),r.starts[P().chapters[0].id]];r.host.remove();return o})()")
+    check('extra' in k[0] and k[1].startswith(',,1,2'), f'dedicatória entra no livro e a contagem começa no capítulo ({k[0]} | {k[1]})')
+    await pg.click('[data-lt=page]'); await pg.select_option('[data-pr=page]', 'a5'); await pg.wait_for_timeout(700)
+    f = await pg.evaluate("[lyL().W,lyLists(lyL()).flat().every(e=>e.rot||e.x+e.w<=lyL().W+2)]"); check(f[0] == 148 and f[1], 'mudar o tamanho da folha ajusta tudo na proporção')
+    await pg.click('[data-ly=print]'); await pg.wait_for_selector('#pvPages .pg', timeout=20000)
+    check(await pg.locator('.ly-note').count() == 1 and await pg.locator('#pvPages .ly-e').count() > 3, 'Visualizar e PDF usa o layout montado')
+    await pg.evaluate("showView('layout')"); await pg.wait_for_selector('#lyOn', state='attached'); await pg.click('.lye-on'); await pg.wait_for_timeout(300)
+    check(await pg.evaluate("!lyOf()&&!!P().settings.layout"), 'desligar volta ao visual antigo e guarda o desenho')
+    await pg.set_viewport_size({'width': 360, 'height': 740}); await pg.wait_for_timeout(500)
+    check(await pg.evaluate("document.documentElement.scrollWidth<=360&&$('#lyc').getBoundingClientRect().width<360"), 'no celular a folha cabe na tela')
+    c.no_errors()
+
 TESTS = [('modo_local', t_modo_local), ('conta_nuvem', t_conta_nuvem), ('economia', t_economia), ('mesa_visitante', t_mesa_visitante),
          ('combate', t_combate), ('mapa_secreto', t_mapa_secreto), ('coautoria', t_coautoria), ('moderacao_conta', t_moderacao_conta),
-         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa)]
+         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout)]
 
 async def main():
   only = sys.argv[1:]; fails = []

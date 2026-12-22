@@ -9,7 +9,7 @@ const isPhone=()=>window.matchMedia('(max-width:860px)').matches;
 const fakeEl=(d={})=>({dataset:d,closest:()=>null,classList:{contains:()=>false,toggle(){},add(){},remove(){}}});
 
 /* ---------- menu lateral agrupado ---------- */
-const RAIL_GROUPS=[[null,['write','board']],['Mundo',['codex','gallery']],['Livro pronto',['style','publish']]];
+const RAIL_GROUPS=[[null,['write','board','layout']],['Mundo',['codex','gallery']],['Livro pronto',['style','publish']]];
 const SUBG=[{g:'publish',v:['print','export','convert']},{g:'gallery',v:['gallery','imgconv']}];
 const SUBL={print:'👁 Visualizar e PDF',export:'⬇ Exportar',convert:'⬆ Importar',gallery:'🖼 Imagens',imgconv:'⇄ Converter imagem'};
 const groupOf=v=>{const g=SUBG.find(x=>x.v.includes(v));return g?g.g:v};
@@ -47,7 +47,7 @@ ACT.gConv=el=>{const g=gItem(el);if(!g)return;S.conv={src:g.src,name:g.name};sho
 
 ACT.moreM=async()=>{const p=P(),mm=mobileMain(p),rpg=p.type==='rpg';
  const its=[];
- RAIL_GROUPS.forEach(([,vs])=>vs.forEach(k=>{if(!mm.includes(k))its.push({i:I(VIEWS[k][1]),t:VIEWS[k][0],d:{board:'Capítulos por status, sinopses e meta',gallery:'Imagens, capa e conversor',style:'Fontes, tema, marca d’água',codex:'Fichas e wiki do mundo'}[k]||'',run:()=>showView(k),on:groupOf(S.view)===k})}));
+ RAIL_GROUPS.forEach(([,vs])=>vs.forEach(k=>{if(!mm.includes(k))its.push({i:I(VIEWS[k][1]),t:VIEWS[k][0],d:{layout:'Monte a folha: texto, títulos, números, imagens',board:'Capítulos por status, sinopses e meta',gallery:'Imagens, capa e conversor',style:'Fontes, tema, marca d’água',codex:'Fichas e wiki do mundo'}[k]||'',run:()=>showView(k),on:groupOf(S.view)===k})}));
  if(rpg&&!mm.includes('table'))its.push({i:I('table'),t:'Mesa de jogo',run:()=>ACT.openTableP()});its.push({i:I('users'),t:S.colP[p.id]?'Compartilhado':'Compartilhar',d:'Coautores e leitores beta',run:()=>ACT.colShare()});
  its.push('-');
  its.push({i:I('search'),t:'Buscar ferramenta',d:'Ache qualquer função pelo nome',run:()=>ACT.cmdk()});
@@ -105,7 +105,7 @@ const TBM={
   {i:'📏',t:'Réguas e página',d:'Margens e folha como na impressão',on:!!S.prefs.ruler,run:()=>ACT.ruler(fakeEl())},
   {i:I('focus'),t:'Modo foco',d:'Esconde menus enquanto escreve',on:document.body.classList.contains('focus'),hide:isPhone(),run:()=>ACT.focusMode()},
   {i:I('notes'),t:'Notas e comentários',d:'Painel lateral do capítulo',run:()=>ACT.notes()},
-  '-',{i:'🖨',t:'Visualizar impressão',d:'Páginas, sumário e PDF',run:()=>showView('print')}]
+  '-',{i:I('layout'),t:'Layout da página',d:'Monte a folha do livro do seu jeito',run:()=>showView('layout')},{i:'🖨',t:'Visualizar impressão',d:'Páginas, sumário e PDF',run:()=>showView('print')}]
 };
 ACT.tbMenu=el=>{const k=el.dataset.m;if(IKM&&IKM.anchor===el){ikClose();return}saveSel&&saveSel();ikMenu(el,TBM[k](),{title:{align:'Alinhamento',fmt:'Formatar',ins:'Inserir',rev:'Revisar',view:'Exibir'}[k]})};
 
@@ -175,6 +175,7 @@ function cmdList(){
   add('Escrever','Ver comentários','',async()=>{if(S.view!=='write')await showView('write');openNotesTab('cmts')},{i:'🗂',w:'Barra › Revisar'});
   add('Escrever','Versões do capítulo','Histórico, restaurar',inW('history'),{i:'🕘',w:'Barra › Revisar',k:'historico desfazer backup'});
   add('Escrever','Réguas e página','Margens como no Word',inW('ruler'),{i:'📏',w:'Barra › Exibir',k:'regua margem recuo'});
+  add('Escrever','Layout da página','Monte a folha: colunas, títulos, números, imagens, molduras',()=>showView('layout'),{i:I('layout'),w:'Menu › Layout da página',k:'diagramacao margem coluna cabecalho rodape modelo moldura pagina formato tamanho livro'});
   add('Escrever','Modo foco','Esconde menus',inW('focusMode'),{i:I('focus'),w:'Barra › Exibir',k:'tela cheia distração'});
   add('Escrever','Notas do capítulo','',async()=>{if(S.view!=='write')await showView('write');openNotesTab('notes')},{i:I('notes'),w:'Barra › Exibir'});
   add('Mundo','Nova ficha no compêndio','Personagem, lugar, item…',async()=>{await showView('codex');ACT.cxNew()},{i:I('plus'),w:'Compêndio',k:'personagem lugar criar'});

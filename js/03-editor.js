@@ -1,5 +1,5 @@
 /* ============ ÁREA DE TRABALHO ============ */
-const VIEWS={write:['Escrever','pen'],board:['Planejar','grid'],codex:['Compêndio','book'],gallery:['Galeria','img'],style:['Estilo do livro','brush'],publish:['Publicar','out']};
+const VIEWS={write:['Escrever','pen'],board:['Planejar','grid'],layout:['Layout da página','layout'],codex:['Compêndio','book'],gallery:['Galeria','img'],style:['Estilo do livro','brush'],publish:['Publicar','out']};
 async function openProject(id){
  let p=S.projects.find(x=>x.id===id);if(!p)return;
  S.P=clone(p);S.cache={};
@@ -831,7 +831,7 @@ async function exportDOCX(chs,name,b){
  if(x.codex&&p.codex.length){children.push(new D.Paragraph({children:[new D.TextRun(p.type==='rpg'?'Compêndio':'Wiki do mundo')],heading:D.HeadingLevel.HEADING_1,pageBreakBefore:true}));children.push(...await blocks(codexHTML()))}
  const doc=new D.Document({creator:p.author||'Inkmind',title:p.title,footnotes:FN.map,
   styles:{default:{document:{run:{font:s.bodyFont,size:sz}},heading1:{run:{font:s.headFont,size:sz*2,bold:true},paragraph:{alignment:D.AlignmentType.CENTER,spacing:{after:480}}},heading2:{run:{font:s.headFont,size:Math.round(sz*1.5),bold:true},paragraph:{spacing:{before:320,after:160}}},heading3:{run:{font:s.headFont,size:Math.round(sz*1.2),bold:true}}}},
-  sections:[{properties:{},children}]});
+  sections:[{...(typeof lyDocx==='function'?lyDocx(D):{properties:{}}),children}]});
  await saveFile(name+'.docx',await D.Packer.toBlob(doc));
 }
 async function exportEPUB(chs,name,b){

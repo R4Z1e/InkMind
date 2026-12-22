@@ -44,6 +44,9 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `js/33-lojas.js` | Lojas da mesa de RPG: aba Mestre → Lojas (várias lojas, itens, preço, estoque, vendedor, quanto pagam aos jogadores, moedas dos personagens) e aba Loja do jogador |
 | `js/34-cyberpunk.js` | Tema cyberpunk: estilo de mapa Cyberpunk neon (drawCyber), início Ruas da cidade, ferramentas e objetos cyberpunk; espécies Ciborgue/Androide, roupas, marcas, acessórios e cores neon; ficha pronta Cyberpunk; conteúdo, loja Mercado negro e mapa de exemplo (Mestre → Campanha) |
 | `js/35-offline.js` | Sem internet: aviso, capítulos escritos offline guardados no aparelho e enviados para Rascunhos quando a internet volta (com "Substituir o capítulo original"), mesa sincronizada sozinha, capítulos baixados 1×/dia para ler offline |
+| `js/36-layout.js` | Layout da página: modelo de dados (`settings.layout`, em mm), desenho dos elementos, vinhetas e paginação com caixas de texto, colunas e texto que contorna (`lyPaginate`) |
+| `js/37-layout-modelos.js` | Modelos prontos de layout, páginas extras e miniaturas |
+| `js/38-layout-editor.js` | Editor visual da aba Layout da página (arrastar, redimensionar, guias, ajustes, desfazer) |
 | `js/lib/spell-worker.js` | Leitor dos dicionários (Web Worker), gerado de `tools/spell-worker-src.js` |
 | `dict/` | Dicionários baixáveis (`*.trie.gz`) e suas licenças (`dict/LEIA-ME.md`) |
 | `js/99-inicio.js` | Inicialização (sempre por último) |

@@ -5,7 +5,7 @@ const PV_MOB=()=>matchMedia('(max-width:760px)').matches;
 const pvSt=()=>{try{return JSON.parse(localStorage['ink.pvSide']||'null')||{min:true}}catch{return {min:true}}};
 const pvStSave=v=>{try{localStorage['ink.pvSide']=JSON.stringify(v)}catch{}};
 {const _r=RENDER.print;RENDER.print=function(...a){const r=_r.apply(this,a);try{pvSideUI()}catch(e){console.error(e)}return r}}
-function pvSum(){const c=prCfg();const pg=PAGES[c.page],mg=c.mg==='custom'?'Personalizada':(MARGINS[c.mg]||['—'])[0].split(' — ')[0];return `${pg?pg.l:''} · ${mg} · ${c.pt} pt`}
+function pvSum(){const c=prCfg();const pg=PAGES[c.page],mg=c.mg==='layout'?'Layout próprio':c.mg==='custom'?'Personalizada':(MARGINS[c.mg]||['—'])[0].split(' — ')[0];return `${pg?pg.l:''} · ${mg} · ${c.pt} pt`}
 function pvApply(st){const pv=$('.pv'),side=$('.pv-side');if(!pv||!side)return;pv.classList.toggle('pv-min',!!st.min);side.style.maxHeight=(!st.min&&st.h)?st.h+'px':'';const f=$('#pvFold');if(f)f.setAttribute('aria-expanded',String(!st.min));setTimeout(()=>{if(!S.pvZoom)pvZoomApply()},50)}
 function pvSideUI(){const pv=$('.pv'),side=$('.pv-side'),main=$('.pv-main');if(!pv||!side||!main||$('#pvFold'))return;
  side.insertAdjacentHTML('afterbegin',`<button class="pv-fold" id="pvFold" aria-expanded="false"><span>🖨 Ajustes de impressão</span><span class="pv-sum" id="pvSumT">${esc(pvSum())}</span><span class="chev">▾</span></button>`);
