@@ -154,9 +154,9 @@ ACT.fMenu=async el=>{const p=P(),f=p.outline.find(n=>n.t==='f'&&n.id===el.datase
  else if(v==='del'){if(!await confirmDlg(`Excluir a pasta “${esc(f.title)}”? Os ${f.items.length} capítulo(s) dela vão para a raiz do livro, nada é apagado.`,'Excluir pasta'))return;p.outline.splice(p.outline.indexOf(f),1,...f.items.map(id=>({t:'c',id})))}
  saveProject();renderChList();updateKicker()};
 ACT.chMenu=async el=>{const p=P(),id=el.dataset.id,c=cm(id);if(!c)return;const w=where(id);
- const opts=[['up','↑ Subir'],['down','↓ Descer'],...(w.where!=='root'?[['root','📖 Mover para a raiz do livro']]:[]),...p.outline.filter(n=>n.t==='f'&&!(w.where==='folder'&&w.fid===n.id)).map(n=>['f:'+n.id,'📁 Mover para “'+n.title+'”']),...(w.where!=='drafts'?[['drafts','📝 Mover para Rascunhos']]:[]),['del','🗑 Excluir']];
+ const opts=[['up','↑ Subir'],['down','↓ Descer'],...(w.where!=='root'?[['root','📖 Mover para a raiz do livro']]:[]),...p.outline.filter(n=>n.t==='f'&&!(w.where==='folder'&&w.fid===n.id)).map(n=>['f:'+n.id,'📁 Mover para “'+n.title+'”']),...(w.where!=='drafts'?[['lay','📐 Layout deste capítulo'],['drafts','📝 Mover para Rascunhos']]:[]),['del','🗑 Excluir']];
  const v=await modal({title:esc(c.title||'Capítulo'),body:`<div class="menu-list">${opts.map(([k,l])=>`<button class="btn ${k==='del'?'danger':''}" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>`,onMount:(ov,close)=>$$('[data-v]',ov).forEach(b=>b.onclick=()=>close(b.dataset.v)),actions:[{label:'Fechar'}]});
- if(!v)return;if(v==='del')return deleteChapter(id);
+ if(!v)return;if(v==='del')return deleteChapter(id);if(v==='lay'){closeSide();return lyOpenCh(id)}
  if(v==='up'||v==='down')moveWithin(id,v==='up'?-1:1);else if(v==='root')placeChapter(id,{where:'root'});else if(v==='drafts')placeChapter(id,{where:'drafts'});else if(v.startsWith('f:'))placeChapter(id,{where:'folder',fid:v.slice(2)});
  saveProject();renderChList();updateKicker()};
 async function deleteChapter(id){
@@ -737,8 +737,8 @@ ${root} .toc h2{text-align:center}${root} .toc p{text-indent:0;margin:.35em 0;te
 `}
 function titleHTML(){const p=P();return `<div class="titlepage">${p.cover?`<img src="${esc(p.cover)}" alt="">`:''}<div class="t">${esc(p.title)}</div>${p.author?`<div class="a">${esc(p.author)}</div>`:''}${p.synopsis?`<p class="syn">${esc(p.synopsis)}</p>`:''}</div>`}
 function tocHTML(chs){return `<div class="toc"><h2>Sumário</h2>${chs.map(c=>(c.part?`<p style="margin-top:.9em"><b>${esc(c.part)}</b></p>`:'')+`<p>${tocPre(c)}${esc(c.title)}</p>`).join('')}${S.exp.codex&&P().codex.length?`<p>Apêndice — ${P().type==='rpg'?'Compêndio':'Wiki do mundo'}</p>`:''}</div>`}
-function withDropcap(html){
- if(!P().settings.dropcap)return html;const d=document.createElement('div');d.innerHTML=html;const p=d.firstElementChild;if(!p||p.tagName!=='P')return html;
+function withDropcap(html,dc=P().settings.dropcap){
+ if(!dc)return html;const d=document.createElement('div');d.innerHTML=html;const p=d.firstElementChild;if(!p||p.tagName!=='P')return html;
  const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);let tn;while((tn=w.nextNode())&&!tn.textContent.trim());if(!tn)return html;
  const m=/^(\s*)([«"“'—–-]*\s?[\p{L}\p{N}])/u.exec(tn.textContent);if(!m)return html;
  const sp=document.createElement('span');sp.className='dc';sp.textContent=m[2];const rest=document.createTextNode(tn.textContent.slice(m[0].length));

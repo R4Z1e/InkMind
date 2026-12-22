@@ -4,6 +4,7 @@
    Cada folha é uma lista de elementos em milímetros {id,t,x,y,w,h,…}; a ordem da lista é a ordem das camadas.
    t:'body' é a caixa por onde o texto do capítulo corre (várias caixas e colunas são permitidas).
    A folha da esquerda é o espelho da direita (own:false) ou tem desenho próprio (own:true → textL).
+   Capítulos com layout próprio ficam em layout.ch[idDoCapítulo] = {pages:{open,text,textL},own,bg,ink,…,st:{fontes e texto}}.
    Sem layout ligado, o app continua usando a paginação antiga (js/14-paginacao.js). */
 Object.assign(PAGES,{
  '14x21':{fmt:[140,210],w:140,h:210,l:'14×21 cm (romance)'},'16x23':{fmt:[160,230],w:160,h:230,l:'16×23 cm (livro padrão)'},
@@ -42,7 +43,7 @@ function lyFlipOpen(els,W){const b=lyBox(els),f=lyFlip(els,W);if(!b)return f;con
 function lyGrow(els,L){const b=lyBox(els),ps=els.filter(e=>e.t==='pic');if(!b||!ps.length)return els;const x=Math.min(b.x,Math.max(L.W*.08,Math.min(...ps.map(e=>e.x)))),y=Math.min(b.y,Math.max(L.H*.08,Math.min(...ps.map(e=>e.y)))),r=Math.max(b.r,Math.min(L.W*.92,Math.max(...ps.map(e=>e.x+e.w)))),t=Math.max(b.b,Math.min(L.H*.9,Math.max(...ps.map(e=>e.y+e.h))));const f=els.find(e=>e.t==='body');return els.filter(e=>e.t!=='pic'&&(e.t!=='body'||e===f)).map(e=>e===f?{...e,x,y,w:r-x,h:t-y}:e)}
 function lyLists(L){return[...Object.values(L.pages),...(L.extra||[]).map(x=>x.els)].filter(Array.isArray)}
 /* a folha mudou de tamanho em outro lugar: acompanha na proporção */
-function lyFit(L,W,H){if(L.W===W&&L.H===H)return false;const kx=W/L.W,ky=H/L.H,kf=Math.sqrt(kx*ky);lyLists(L).forEach(a=>a.forEach(e=>{e.x=r1(e.x*kx);e.w=r1(e.w*kx);e.y=r1(e.y*ky);e.h=r1(e.h*ky);if(e.fs)e.fs=Math.round(e.fs*clamp(kf,.6,1.7)*2)/2}));L.W=W;L.H=H;return true}
+function lyFit(L,W,H){Object.values(L.ch||{}).forEach(q=>lyFit(q,W,H));if(L.W===W&&L.H===H)return false;const kx=W/L.W,ky=H/L.H,kf=Math.sqrt(kx*ky);lyLists(L).forEach(a=>a.forEach(e=>{e.x=r1(e.x*kx);e.w=r1(e.w*kx);e.y=r1(e.y*ky);e.h=r1(e.h*ky);if(e.fs)e.fs=Math.round(e.fs*clamp(kf,.6,1.7)*2)/2}));L.W=W;L.H=H;return true}
 function lyBox(els){const b=els.filter(e=>e.t==='body');if(!b.length)return null;return{x:Math.min(...b.map(e=>e.x)),y:Math.min(...b.map(e=>e.y)),r:Math.max(...b.map(e=>e.x+e.w)),b:Math.max(...b.map(e=>e.y+e.h))}}
 /* margens equivalentes (régua do editor, Word) */
 function lyMargins(p,pg){const L=lyOf(p);if(!L)return null;const b=lyBox(L.pages.text||[]);if(!b)return null;const kx=pg.w/L.W,ky=pg.h/L.H;return[b.y*ky,(L.W-b.r)*kx,(L.H-b.b)*ky,b.x*kx].map(v=>clamp(Math.round(v),3,120))}
@@ -61,13 +62,13 @@ function lyTxt(e,x){switch(e.t){
  default:return String(e.txt||'').replace(/\{(\w+)\}/g,(m,k)=>({livro:x.book,titulo:x.book,autor:x.author,capitulo:x.chap,rotulo:x.kick,numero:x.num,parte:x.part,pagina:x.n,total:x.N,ano:new Date().getFullYear()}[k]??m))}}
 /* ---------- desenho de um elemento ---------- */
 const LYNAT={};
-async function lyReady(L){const ims=new Set(),p=P(),fs=new Set([p.settings.bodyFont,p.settings.headFont]);lyLists(L).forEach(a=>a.forEach(e=>{if(e.t==='image'&&e.src)ims.add(e.src);if(e.t==='cover'&&p.cover)ims.add(p.cover);if(e.font&&e.font!=='head'&&e.font!=='body')fs.add(e.font)}));
+async function lyReady(L){const ims=new Set(),p=P(),S0=L._s||{...p.settings,...(L.st||{})},fs=new Set([S0.bodyFont,S0.headFont]);lyLists(L).forEach(a=>a.forEach(e=>{if(e.t==='image'&&e.src)ims.add(e.src);if(e.t==='cover'&&p.cover)ims.add(p.cover);if(e.font&&e.font!=='head'&&e.font!=='body')fs.add(e.font)}));
  fs.forEach(loadFont);await Promise.all([...ims].filter(s=>!LYNAT[s]).map(s=>Promise.race([loadImg(s).then(i=>{LYNAT[s]={w:i.naturalWidth||1,h:i.naturalHeight||1}}).catch(()=>{}),new Promise(r=>setTimeout(r,8000))])));
  try{await Promise.race([Promise.all([...fs].map(f=>document.fonts.load(`16px "${f}"`))),new Promise(r=>setTimeout(r,1200))])}catch{}}
 function lyPos(d,e){const K=MMPX;d.style.position='absolute';d.style.left=e.x*K+'px';d.style.top=e.y*K+'px';d.style.width=e.w*K+'px';d.style.height=e.h*K+'px'}
 function lyImgIn(d,e,src,nat){const K=MMPX,W=e.w*K,H=e.h*K,i=document.createElement('img');i.alt='';let w=W,h=H;if(nat){const k=(e.fit==='contain'?Math.min:Math.max)(W/nat.w,H/nat.h)*(e.zm||1);w=nat.w*k;h=nat.h*k}
  i.style.cssText=`position:absolute;max-width:none;margin:0;width:${w}px;height:${h}px;left:${(W-w)*((e.px??50)/100)}px;top:${(H-h)*((e.py??50)/100)}px`;i.src=src;d.appendChild(i)}
-function lyFill(d,e,x,L){const s=P().settings,K=MMPX,PX=96/72;lyPos(d,e);d.className='ly-e';d.dataset.e=e.id;d.innerHTML='';const st=d.style;
+function lyFill(d,e,x,L){const s=L._s||P().settings,K=MMPX,PX=96/72;lyPos(d,e);d.className='ly-e';d.dataset.e=e.id;d.innerHTML='';const st=d.style;
  st.boxSizing='border-box';st.opacity=e.op??1;if(e.rot)st.transform=`rotate(${e.rot}deg)`;
  const bg=e.bg&&e.bg!=='none'?lyCol(e.bg,L):'';if(e.t!=='line'){if(bg)st.background=bg;if(e.bw)st.border=`${e.bw*PX}px ${e.bs||'solid'} ${lyCol(e.bc||'ink',L)}`;if(e.rad)st.borderRadius=e.rad*K+'px'}
  if(e.t==='line'){const hz=e.w>=e.h,b=`${(e.bw||.75)*PX}px ${e.bs||'solid'} ${lyCol(e.c,L)}`,l=document.createElement('div');l.style.cssText=hz?`position:absolute;left:0;right:0;top:50%;border-top:${b}`:`position:absolute;top:0;bottom:0;left:50%;border-left:${b}`;d.appendChild(l);return}
@@ -87,16 +88,19 @@ function lyEls(L,kind,n,info){const even=n%2===0,g=L.pages;
  if(kind==='text'||kind==='toc'||kind==='appx'){const a=even?(L.own&&g.textL?g.textL:lyFlip(g.text||[],L.W)):(g.text||[]);return kind!=='text'||(info&&info.grow&&a.some(e=>e.t==='pic'&&e.grow))?lyGrow(a,L):a}
  if(kind==='title')return g.title||[];if(kind==='part')return g.part||[];if(kind==='extra')return info.els||[];return[]}
 function lyRows(bs){const a=bs.slice().sort((p,q)=>p.y-q.y),out=[];while(a.length){const f=a.shift(),row=[f];for(let i=0;i<a.length;)if(Math.min(f.y+f.h,a[i].y+a[i].h)-Math.max(f.y,a[i].y)>Math.min(f.h,a[i].h)*.5)row.push(a.splice(i,1)[0]);else i++;out.push(...row.sort((p,q)=>p.x-q.x))}return out}
-function lyCSS(s,c,L,px){const lh=+s.lineHeight||1.5,n=L.dcl||3,df=((n-1)*lh+.68)/.7,ink=lyCol('ink',L),acc=lyCol('acc',L),R='.pg .pgc';const sc=(L.scene??'* * *').replace(/\\/g,'').replace(/'/g,'’');
- return proseCSS({...s,indentEm:c.ind},'.pgc',px)+PG_CSS+`
-${R}{color:${ink};background:transparent}.pg{-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg .pgfn{color:${ink}}
+/* cada variante (livro = 0, capítulos com layout próprio = 1, 2…) vale só nas suas folhas; :where não muda a prioridade das regras */
+const lyCSS=vs=>vs.map(v=>proseCSS({...v.s,indentEm:v.c.ind},`.pgc:where(.k${v.k})`,v.px)).join('')+PG_CSS+vs.map(lyCSS1).join('');
+function lyVar(p,L,q,k){const s={...p.settings,...((q||L).st||{})},c0=prCfg(p),c={...c0,pt:+((q||L).st||{}).pt||c0.pt,ind:s.indentEm??1.5};return{k,s,c,px:c.pt*96/72,L:{...L,...(q||{}),pages:{...L.pages,...(q?q.pages:{})},num:L.num,flow:L.flow&&!q,extra:L.extra,_s:s}}}
+function lyCSS1({s,c,L,px,k}){const w=`:where(.k${k})`,lh=+s.lineHeight||1.5,n=L.dcl||3,df=((n-1)*lh+.68)/.7,ink=lyCol('ink',L),acc=lyCol('acc',L),R='.pg .pgc'+w;const sc=(L.scene??'* * *').replace(/\\/g,'').replace(/'/g,'’');
+ return `
+${R}{color:${ink};background:transparent}.pg{-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg .pgfn${w}{color:${ink}}
 ${R} .dc{color:${acc};font-size:${df.toFixed(3)}em;line-height:${(n*lh/df*.985).toFixed(3)};padding:0 .07em 0 0}
 ${R} hr{overflow:visible}${R} hr::before{content:'${sc}';color:${acc};letter-spacing:${/^\*/.test(sc)?'.4em':'.1em'}}
 ${R} h2,${R} h3,${R} h4{text-align:${L.hal||'left'}}${R} .kicker{color:${lyCol('soft',L)}}${R} .chead h1{text-align:center}
 ${R} .boxed{border-left-color:${acc}}${L.bg&&L.bg!=='#ffffff'?`${R} .boxed,${R} .statblock{background:${lyMix(L.bg,L.ink||'#1b1b1b',.08)};border-color:${acc}}${R} .statblock h4,${R} .statblock th{color:${acc}}`:''}
 ${R} .ly-end{text-align:center!important;text-indent:0!important;color:${acc};margin:1em 0 0}${R} .ly-x{margin:0;padding:0}
-.pg .ly-rule{position:absolute;width:0;border-left:.75px solid ${lyCol('soft',L)}}.pg .ly-e,.pg .ly-e *{box-sizing:border-box}
-`+(s.align==='justify'?'.pgc .split-a{text-align-last:justify}':'')}
+.pg .ly-rule${w}{position:absolute;width:0;border-left:.75px solid ${lyCol('soft',L)}}.pg .ly-e,.pg .ly-e *{box-sizing:border-box}
+`+(s.align==='justify'?`.pgc${w} .split-a{text-align-last:justify}`:'')}
 /* recorte: o texto contorna os elementos marcados com "o texto contorna" */
 function lyExclude(f,rects){const g=MMPX*3,W=f.W,H=f.CH;let A=[],B=[];for(const r of rects){const x1=clamp(r.x*MMPX-f.x-g,0,W),x2=clamp((r.x+r.w)*MMPX-f.x+g,0,W),y1=clamp(r.y*MMPX-f.y-g*.6,0,H),y2=clamp((r.y+r.h)*MMPX-f.y+g*.6,0,H);if(x2-x1<=g||y2-y1<=1)continue;const a=x1,b=W-x2;if(Math.max(a,b)<Math.max(W*.28,70))A.push([W,y1,y2]);else if(b>=a)A.push([x2,y1,y2]);else B.push([W-x1,y1,y2])}
  if(!A.length&&!B.length)return;const mx=l=>l.length?Math.max(...l.map(v=>v[0])):0;if(mx(A)+mx(B)>W-1&&B.length){A.push(...B.map(v=>[W,v[1],v[2]]));B=[]}
@@ -104,8 +108,9 @@ function lyExclude(f,rects){const g=MMPX*3,W=f.W,H=f.CH;let A=[],B=[];for(const 
   const d=document.createElement('div');d.className='ly-x';d.style.cssText=`float:${left?'left':'right'};width:${w}px;height:${h}px;shape-outside:polygon(${pt.map(([x,y])=>`${(left?x:w-x).toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`;return d};
  if(B.length)f.c.prepend(mk(B,false));if(A.length)f.c.prepend(mk(A,true));f.ex=true}
 /* ---------- paginação com o layout ---------- */
-async function lyPaginate(chs,o,onProg,Lx){const p=P(),s=p.settings,L=Lx||lyOf(p),c=prCfg(p),px=c.pt*96/72,K=MMPX,smp=!!o.sample;lyFit(L,c.pg.w,c.pg.h);await lyReady(L);
- let st=$('#pgStyle');if(!st){st=document.createElement('style');st.id='pgStyle';document.head.appendChild(st)}st.textContent=lyCSS(s,c,L,px);
+async function lyPaginate(chs,o,onProg,Lx){const p=P(),BL=Lx||lyOf(p),K=MMPX,smp=!!o.sample;{const g=prCfg(p).pg;lyFit(BL,g.w,g.h)}const V0=lyVar(p,BL,null,0),vs=[V0],vOf={};if(!Lx)for(const ch of chs){const q=(BL.ch||{})[ch.id];if(q&&q.pages)vs.push(vOf[ch.id]=lyVar(p,BL,q,vs.length))}
+ let{L,s,c,px,k:vk}=V0;const use=v=>({L,s,c,px,k:vk}=v);for(const v of vs)await lyReady(v.L);
+ let st=$('#pgStyle');if(!st){st=document.createElement('style');st.id='pgStyle';document.head.appendChild(st)}st.textContent=lyCSS(vs);
  const host=document.createElement('div');host.className='pg-host';host.style.cssText='position:fixed;left:-40000px;top:0;width:'+Math.ceil(c.W)+'px';document.body.appendChild(host);
  const pages=[];let page=null,cur=null,blocks=0,part='';const picQ=[];
  const kids=f=>[...f.c.children].filter(e=>!e.classList.contains('ly-x')),empty=()=>!cur||!kids(cur).length,pageEmpty=()=>page.frames.every(f=>!kids(f).length);
@@ -114,11 +119,11 @@ async function lyPaginate(chs,o,onProg,Lx){const p=P(),s=p.settings,L=Lx||lyOf(p
  const fits=()=>{syncFn();const lim=cur.CH-(cur.nbH||0)+.5;return cur.ex?used(cur)<=lim:cur.c.scrollHeight<=lim};
  const fillPic=(sl,im)=>{sl.full=true;const e=sl.e,d=sl.d;lyPos(d,e);d.className='ly-e';d.dataset.e=e.id;d.style.overflow='hidden';d.style.boxSizing='border-box';if(e.rad)d.style.borderRadius=e.rad*K+'px';if(e.bw)d.style.border=`${e.bw*96/72}px ${e.bs||'solid'} ${lyCol(e.bc,L)}`;d.style.opacity=e.op??1;if(e.rot)d.style.transform=`rotate(${e.rot}deg)`;if(im)lyImgIn(d,e,im.src,im.nat);else lyHold(d,'Ilustração do texto');if(e.wrap)page.wraps.push(e)};
  const newPage=(kind,info={})=>{syncFn();if(kind==='text'&&!smp&&!picQ.length&&!info.pic)info.grow=true;const n=pages.length+1,el=document.createElement('div');el.className='pg';el.style.width=c.W+'px';el.style.height=c.H+'px';el.style.background=L.bg||'#fff';host.appendChild(el);
-  page={el,kind,n,chap:info.chap||null,part,frames:[],slots:[],wraps:[],late:[]};pages.push(page);cur=null;const fr={},els=lyEls(L,kind,n,info);let bodies=els.filter(e=>e.t==='body');
+  page={el,kind,n,L,vk,chap:info.chap||null,part,frames:[],slots:[],wraps:[],late:[]};pages.push(page);cur=null;const fr={},els=lyEls(L,kind,n,info);let bodies=els.filter(e=>e.t==='body');
   const flow=kind==='open'||kind==='text'||kind==='toc'||kind==='appx';let list=els;if(flow&&!bodies.length){const b=lyE('body',L.W*.12,L.H*.1,L.W*.76,L.H*.8);list=[...els,b];bodies=[b]}
   for(const e of list){if(e.t==='body'){if(!flow)continue;const cols=clamp(e.cols||1,1,4),gap=(e.gap??6),cw=(e.w-gap*(cols-1))/cols;fr[e.id]=[];
-    for(let i=0;i<cols;i++){const X=(e.x+i*(cw+gap))*K,Y=e.y*K,W=Math.max(20,cw*K),CH=Math.max(16,e.h*K);const cc=document.createElement('div');cc.className='pgc';cc.style.cssText=`left:${X}px;top:${Y}px;width:${W}px;height:${CH}px`;const nb=document.createElement('div');nb.className='pgfn';nb.style.cssText=`left:${X}px;bottom:${c.H-Y-CH}px;width:${W}px;font-size:${(px*.78).toFixed(2)}px;font-family:${fontStack(s.bodyFont).replace(/"/g,"'")}`;el.append(cc,nb);
-     if(i&&e.rule){const r=document.createElement('div');r.className='ly-rule';r.style.cssText=`left:${X-gap*K/2}px;top:${Y}px;height:${CH}px`;el.appendChild(r)}fr[e.id].push({c:cc,nb,nk:'',nbH:0,x:X,y:Y,W,CH,keep:null,va:e.va})}}
+    for(let i=0;i<cols;i++){const X=(e.x+i*(cw+gap))*K,Y=e.y*K,W=Math.max(20,cw*K),CH=Math.max(16,e.h*K);const cc=document.createElement('div');cc.className='pgc k'+vk;cc.style.cssText=`left:${X}px;top:${Y}px;width:${W}px;height:${CH}px`;const nb=document.createElement('div');nb.className='pgfn k'+vk;nb.style.cssText=`left:${X}px;bottom:${c.H-Y-CH}px;width:${W}px;font-size:${(px*.78).toFixed(2)}px;font-family:${fontStack(s.bodyFont).replace(/"/g,"'")}`;el.append(cc,nb);
+     if(i&&e.rule){const r=document.createElement('div');r.className='ly-rule k'+vk;r.style.cssText=`left:${X-gap*K/2}px;top:${Y}px;height:${CH}px`;el.appendChild(r)}fr[e.id].push({c:cc,nb,nk:'',nbH:0,x:X,y:Y,W,CH,keep:null,va:e.va})}}
    else{const d=document.createElement('div');d.className='ly-e';el.appendChild(d);if(e.t==='pic')page.slots.push({e,d});else{page.late.push([e,d]);if(e.wrap)page.wraps.push(e)}}}
   page.frames=lyRows(bodies).flatMap(b=>fr[b.id]||[]);cur=page.frames[0]||null;
   if(flow&&page.slots.length){for(const sl of page.slots){if(picQ.length)fillPic(sl,picQ.shift());else if(smp)fillPic(sl,null)}}if(flow)page.frames.forEach(f=>lyExclude(f,page.wraps));return page};
@@ -147,13 +152,15 @@ async function lyPaginate(chs,o,onProg,Lx){const p=P(),s=p.settings,L=Lx||lyOf(p
  const partPg={},starts={};let appxPg=null,first=null;
  if(o.toc&&chs.length>1){newPage('toc');await place(Object.assign(document.createElement('h2'),{textContent:'Sumário'}));for(const ch of chs){if(ch.part)await tocl(' tocpart','tocp',ch.id,esc(ch.part));await tocl('','toc',ch.id,tocPre(ch)+esc(ch.title))}if(o.codex)await tocl('','toca','1','Apêndice — '+apx)}
  for(let i=0;i<chs.length;i++){const ch=chs[i];onProg&&onProg((i+.5)/(chs.length+(o.codex?1:0)));
+  const v=vOf[ch.id]||V0;use(V0);
   if(ch.part){part=ch.part;if((L.pages.part||[]).length){pad();newPage('part');partPg[ch.id]=pages.length;first=first||pages.length}}
-  const flow=L.flow&&page&&page.kind==='text'&&i>0&&!ch.part;
-  if(!L.flow){pad();newPage('open',{chap:ch});starts[ch.id]=pages.length}else{if(!flow)newPage('text',{chap:ch});const hd=document.createElement('div');hd.className='chead';hd.dataset.ch=ch.id;hd.innerHTML=`<div class="kicker"${flow&&!empty()?'':' style="margin-top:0"'}>${esc(kickTxt(ch))}</div><h1>${esc(ch.title)}</h1>`;await place(hd);starts[ch.id]=pages.length;if(!page.chap||pageEmpty())page.chap=ch}
+  if(v.k){pad();use(v)}const flow=L.flow&&page&&page.kind==='text'&&page.vk===v.k&&i>0&&!ch.part;
+  if(!L.flow){if(!v.k)pad();newPage('open',{chap:ch});starts[ch.id]=pages.length}else{if(!flow)newPage('text',{chap:ch});const hd=document.createElement('div');hd.className='chead';hd.dataset.ch=ch.id;hd.innerHTML=`<div class="kicker"${flow&&!empty()?'':' style="margin-top:0"'}>${esc(kickTxt(ch))}</div><h1>${esc(ch.title)}</h1>`;await place(hd);starts[ch.id]=pages.length;if(!page.chap||pageEmpty())page.chap=ch}
   first=first||starts[ch.id];
-  const fr=frag(withDropcap(ch.html));for(let q=0;q<fr.length;q++){const el=fr[q];if(smp&&pages.length>(o.max||3))break;if(el.tagName==='HR'&&el.classList.contains('pgbreak')){if(!pageEmpty()||page.slots.some(x=>x.full)){cur.keep=null;newPage('text',{chap:ch,pic:!!(fr[q+1]&&imgOf(fr[q+1]))})}continue}await place(el)}
+  const fr=frag(withDropcap(ch.html,!!s.dropcap));for(let q=0;q<fr.length;q++){const el=fr[q];if(smp&&pages.length>(o.max||3))break;if(el.tagName==='HR'&&el.classList.contains('pgbreak')){if(!pageEmpty()||page.slots.some(x=>x.full)){cur.keep=null;newPage('text',{chap:ch,pic:!!(fr[q+1]&&imgOf(fr[q+1]))})}continue}await place(el)}
   if(L.end&&!smp){const e=document.createElement('p');e.className='ly-end';e.textContent=L.end;await place(e)}
   for(let g=0;picQ.length&&g<60;g++)newPage('text',{chap:ch});if(L.flow)page.chap=ch}
+ use(V0);
  if(o.codex){pad();newPage('appx');appxPg=pages.length;await place(Object.assign(document.createElement('h1'),{textContent:apx}));for(const el of frag(codexHTML()))await place(el)}
  syncFn();while(pages.length>1&&['text','appx','toc'].includes(page.kind)&&pageEmpty()&&!page.slots.some(x=>x.full)){pages.pop().el.remove();page=pages[pages.length-1]}cur=null;extra('back');
  /* números: contar do começo do livro ou do primeiro capítulo */
@@ -162,7 +169,7 @@ async function lyPaginate(chs,o,onProg,Lx){const p=P(),s=p.settings,L=Lx||lyOf(p
  const base={book:p.title||'',author:p.author||'',syn:p.synopsis||''};
  pages.forEach(pg=>{const ch=pg.chap,x={...base,sample:smp,part:pg.part||'',chap:ch?ch.title:pg.kind==='toc'?'Sumário':pg.kind==='appx'?apx:'',kick:ch?(kickTxt(ch)||''):'',num:ch&&ch.kick==null&&ch.n?+ch.n:0,n:label(pg.n),N};
   pg.frames.forEach(f=>{const k=f.va==='middle'?.5:f.va==='bottom'?1:0;if(k&&!f.ex&&kids(f).length){const sl=f.CH-(f.nbH||0)-used(f);if(sl>1){f.c.style.top=f.y+sl*k+'px';f.c.style.height=f.CH-(f.nbH||0)-sl*k+'px'}}});
-  pg.late.forEach(([e,d])=>{if(e.t==='number'&&(o.numbers===false||!x.n))d.remove();else lyFill(d,e,x,L)});pg.slots.forEach(sl=>{if(!sl.full)sl.d.remove()})});
+  pg.late.forEach(([e,d])=>{if(e.t==='number'&&(o.numbers===false||!x.n))d.remove();else lyFill(d,e,x,pg.L)});pg.slots.forEach(sl=>{if(!sl.full)sl.d.remove()})});
  onProg&&onProg(1);return{host,pages:pages.map(x=>x.el),starts,cfg:c,labels:pages.map(x=>label(x.n)),kinds:pages.map(x=>x.kind)}}
 {const _pg=paginate;paginate=async function(chs,o,onProg){return lyOf()?lyPaginate(chs,o,onProg):_pg(chs,o,onProg)}}
 /* ---------- Word: folha, margens, colunas, cabeçalho e rodapé parecidos ---------- */

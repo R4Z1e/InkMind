@@ -557,9 +557,39 @@ async def t_fontes(b):
     check('Literata' in await pg.evaluate("P().settings.headFont='Literata';RENDER.style();getComputedStyle($('.fontbtn[data-k=headFont]')).fontFamily"), 'botão de fonte em Estilo do livro também')
     c.no_errors()
 
+async def t_layout_capitulo(b):
+  async with Ctx(b) as c:
+    pg = await c.page('laycap', init="window.INK_FB={};"); await pg.wait_for_selector('.home', timeout=20000)
+    await new_project(pg, 'book', 'Por Capítulo')
+    await pg.evaluate("(async()=>{for(let i=0;i<2;i++)await ACT.chAdd();P().chapters.forEach((c,i)=>{c.title='Cap '+(i+1);S.cache[c.id]={html:LY_FILL.repeat(8),notes:''}});S.chDirty=false;await openChapter(P().chapters[1].id,true);await showView('layout')})()")
+    await pg.wait_for_selector('#lycP .pg'); await pg.click('[data-tpl=classico]'); await pg.click('.dlg-f .btn.primary'); await pg.wait_for_timeout(900)
+    await pg.click('[data-sc=ch]'); await pg.wait_for_timeout(700)
+    ids = await pg.evaluate('P().chapters.map(c=>c.id)')
+    check(await pg.evaluate('LYE.ch') == ids[1] and not await pg.evaluate(f"lyHas('{ids[1]}')"), 'Por capítulo abre no capítulo atual, que ainda segue o livro')
+    await pg.click('[data-lt=tpl]'); await pg.click('[data-tpl=neon]'); await pg.click('.dlg-f .btn.primary'); await pg.wait_for_timeout(1000)
+    st = await pg.evaluate(f"[lyHas('{ids[1]}'),lyHas('{ids[0]}'),P().settings.layout.bg,P().settings.headFont,prCfg().page,P().settings.layout.ch['{ids[1]}'].st.headFont]")
+    check(st == [True, False, '#ffffff', 'Playfair Display', '14x21', 'Orbitron'], f'modelo só no capítulo; livro, fontes e folha não mudam ({st})')
+    await pg.click('[data-lt=txt]'); await pg.evaluate("(()=>{const i=$('#lye [data-s=pt]');i.value=15;i.dispatchEvent(new Event('input',{bubbles:true}))})()"); await pg.wait_for_timeout(900)
+    r = await pg.evaluate("""(async()=>{const r=await paginate(await gather(),pgOpts());const f=i=>{const p=r.pages[r.starts[P().chapters[i].id]-1],q=p.querySelector('.pgc p'),s=getComputedStyle(q);return [p.style.background,s.fontFamily.split(',')[0].replace(/["']/g,''),Math.round(parseFloat(s.fontSize)*72/96*10)/10,s.textAlign,!!p.querySelector('.dc')]};const o={c:[0,1,2].map(f),sz:new Set(r.pages.map(p=>p.style.width+p.style.height)).size,t:r.pages.map(p=>[...p.querySelectorAll('.pgc')].map(x=>x.textContent).join('')).join('').split('grimório').length};r.host.remove();return o})()""")
+    check(r['c'][0] == r['c'][2] and r['c'][0][1:] == ['EB Garamond', 11, 'justify', True], f'capítulos 1 e 3 seguem o livro ({r["c"][0]})')
+    check(r['c'][1][0] == 'rgb(11, 12, 20)' and r['c'][1][1:] == ['Inter', 15, 'left', False], f'capítulo 2 com papel, fonte, tamanho e alinhamento próprios ({r["c"][1]})')
+    check(r['sz'] == 1 and r['t'] == 25, 'folhas do mesmo tamanho e texto completo')
+    await pg.click('[data-ly=chcopy]'); await pg.click(f'label:has([data-c="{ids[2]}"])'); await pg.click('.dlg-f .btn.primary'); await pg.wait_for_timeout(500)
+    check(await pg.evaluate(f"lyHas('{ids[2]}')&&P().settings.layout.ch['{ids[2]}']!==P().settings.layout.ch['{ids[1]}']"), 'usar em outros capítulos copia o layout')
+    await pg.click('[data-ly=chreset]'); await pg.click('.dlg-f .btn >> nth=-1'); await pg.wait_for_timeout(500); a = await pg.evaluate(f"lyHas('{ids[1]}')"); await pg.click('[data-ly=undo]'); await pg.wait_for_timeout(600)
+    check(a is False and await pg.evaluate(f"lyHas('{ids[1]}')"), 'voltar ao do livro e desfazer')
+    await pg.click('[data-sc=""]'); await pg.wait_for_timeout(500); await pg.click('[data-lt=page]'); await pg.select_option('[data-pr=page]', 'a5'); await pg.wait_for_timeout(700)
+    check(await pg.evaluate(f"P().settings.layout.ch['{ids[1]}'].W") == 148, 'mudar a folha do livro acompanha nos capítulos')
+    f = await pg.evaluate("(async()=>{lyBase().flow=true;const r=await paginate(await gather(),pgOpts());const o=r.kinds.join(',');r.host.remove();lyBase().flow=false;return o})()")
+    check(f.count('open') == 2, f'com capítulos contínuos, os que têm layout próprio abrem folha nova ({f})')
+    await pg.set_viewport_size({'width': 360, 'height': 740}); await pg.click('[data-sc=ch]'); await pg.wait_for_timeout(600)
+    check(await pg.evaluate("document.documentElement.scrollWidth<=360&&$('#lySco').scrollWidth<=360"), 'seletor de capítulo cabe no celular')
+    if os.environ.get('SHOTS'): await pg.screenshot(path='/tmp/lcm.png'); await pg.set_viewport_size({'width': 1360, 'height': 860}); await pg.wait_for_timeout(700); await pg.screenshot(path='/tmp/lcd.png')
+    c.no_errors()
+
 TESTS = [('modo_local', t_modo_local), ('conta_nuvem', t_conta_nuvem), ('economia', t_economia), ('mesa_visitante', t_mesa_visitante),
          ('combate', t_combate), ('mapa_secreto', t_mapa_secreto), ('coautoria', t_coautoria), ('moderacao_conta', t_moderacao_conta),
-         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes)]
+         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo)]
 
 async def main():
   only = sys.argv[1:]; fails = []
