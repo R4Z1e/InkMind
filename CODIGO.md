@@ -56,6 +56,9 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `js/44-leitor.js` | Página de leitura: sumário, aparência, marcadores, histórico, posição, comentários de capítulo e de trecho |
 | `js/45-estudio.js` | Editor: barra do projeto, painéis que recolhem, modo foco, estado de salvamento (`saveState`) e estatísticas |
 | `js/46-contexto.js` | Painel da história ao lado do texto: personagens, lugares, cronologia, universo, anotações e referências (lê e grava em `p.codex`) |
+| `js/47-mundos.js` | Universos: página, fichas, mapas com marcadores, ligação com projetos (`cxAll`, `worldOf`), compartilhar, tornar público |
+| `js/48-comunidade.js` | Perfil público, seguidores, conquistas, listas de leitura, links de compartilhar e grupos |
+| `js/49-rpg.js` | Área de RPG: explorar, minhas campanhas, criar e configurar campanha, personagens por mesa |
 | `js/lib/spell-worker.js` | Leitor dos dicionários (Web Worker), gerado de `tools/spell-worker-src.js` |
 | `dict/` | Dicionários baixáveis (`*.trie.gz`) e suas licenças (`dict/LEIA-ME.md`) |
 | `js/99-inicio.js` | Inicialização (sempre por último) |

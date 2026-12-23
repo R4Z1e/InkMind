@@ -64,7 +64,7 @@ function colEnter(pid){colExit();if(!S.colP[pid]||!colOn())return;const c=S.col=
  c.unsub.push(S.db.collection('collab/'+pid+'/notes').onSnapshot(s=>{if(!S.col||S.col.pid!==pid)return;c.notes=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.t||0)-(b.t||0));colFab();colDrawDrawer()},e=>console.warn('notas',e)));
  c.hb=setInterval(()=>{if(S.col&&S.col.held)S.db.doc('collab/'+pid).update({locks:{[S.col.held]:{uid:S.uid,name:myName(),t:Date.now()}}}).catch(()=>{})},60000);
  colFab()}
-function colGone(pid){colExit();delete S.colP[pid];S.projects=S.projects.filter(p=>p.id!==pid);if(S.P&&S.P.id===pid){S.P=null;renderHome()}}
+function colGone(pid){colExit();delete S.colP[pid];S.worlds=S.worlds.filter(w=>w.id!==pid);if(S.W&&S.W.id===pid){S.W=null;if(!S.P)envGo('worlds')}S.projects=S.projects.filter(p=>p.id!==pid);if(S.P&&S.P.id===pid){S.P=null;renderHome()}}
 
 /* trava por capítulo: um coautor escreve por vez em cada capítulo; os outros veem ao vivo */
 async function colLockChapter(cid){const c=S.col;if(!c||!S.P||S.cid!==cid)return;
@@ -126,7 +126,7 @@ async function colStart(p,b){await flushChapter();try{saveProject.flush()}catch{
  for(const k of keys){try{await S.db.doc(S.base+'/'+k).delete()}catch{}}
  const col={role:'owner',owner:S.uid,ownerName:me};if(S.P&&S.P.id===pid)S.P.col=col;const sp=S.projects.find(x=>x.id===pid);if(sp)sp.col=col;
  if(S.P&&S.P.id===pid){colEnter(pid);if(S.cid&&$('#page'))colLockChapter(S.cid)}}
-function colShareDlg(){const p=P(),c=S.colP[p.id];if(!c)return;const role=colRoleOf(p.id),own=role==='owner';
+function colShareDlg(){const p=P()||S.W,c=S.colP[p.id];if(!c)return;const role=colRoleOf(p.id),own=role==='owner';
  const mem=Object.entries(c.members||{}).sort((a,b)=>COL_ROLES.indexOf(a[1])-COL_ROLES.indexOf(b[1]));
  const linkRow=(r,l,d)=>`<div class="col-link"><div><b>${l}</b><div class="small muted">${d}</div></div><div class="row" style="gap:6px"><input readonly value="${esc(colLink(c.codes[r]))}" onclick="this.select()"><button class="btn sm" data-cpy="${esc(colLink(c.codes[r]))}">Copiar</button></div></div>`;
  modal({title:'👥 Compartilhado: '+esc(p.title),wide:true,body:`${own?linkRow('edit','✍️ Link para coautores','Quem abrir pode escrever e editar')+linkRow('beta','📖 Link para leitores beta','Quem abrir pode ler e comentar'):''}
@@ -145,7 +145,7 @@ async function colStop(p){if(!await confirmDlg('Parar de compartilhar “'+esc(p
   try{const ns=await S.db.collection('collab/'+pid+'/notes').get();for(const d of ns.docs)await S.db.doc('collab/'+pid+'/notes/'+d.id).delete()}catch{}
   for(const code of Object.values((c&&c.codes)||{}))await S.db.doc('cinv/'+code).delete().catch(()=>{});
   await S.db.doc('collab/'+pid).delete();delete S.colP[pid];Object.keys(S.colK).forEach(k=>{if(S.colK[k]===pid)delete S.colK[k]});
-  if(S.P&&S.P.id===pid){delete S.P.col;S.cache={}}const sp=S.projects.find(x=>x.id===pid);if(sp)delete sp.col;toast('O projeto voltou a ser só seu.');if(S.P&&S.P.id===pid)openProject(pid)}
+  if(S.P&&S.P.id===pid){delete S.P.col;S.cache={}}const sp=[...S.projects,...S.worlds].find(x=>x.id===pid);if(sp)delete sp.col;toast('O projeto voltou a ser só seu.');if(S.P&&S.P.id===pid)openProject(pid)}
  catch(e){console.warn(e);toast('Não foi possível agora.','err')}finally{b.done()}}
 async function colLeave(pid){if(!await confirmDlg('Sair deste projeto? Você perde o acesso até receber um novo convite.','Sair'))return;
  try{colExit();await S.db.doc('collab/'+pid).update({members:{[S.uid]:DELV()},names:{[S.uid]:DELV()}});toast('Você saiu do projeto.');colGone(pid)}catch(e){console.warn(e);toast('Não foi possível sair agora.','err')}}
@@ -160,10 +160,10 @@ async function colJoin(code){code=String(code||'').trim().toUpperCase();if(!code
  if(!colOn()){if(VISITOR())try{sessionStorage.setItem('ink-colab',code)}catch{}await modal({title:'👥 Convite para escrever junto',body:`<p style="margin-top:0">${VISITOR()?'Visitantes só jogam. <b>Crie uma conta grátis</b> para participar deste projeto.':'Entre na sua conta para aceitar o convite.'}</p>`,actions:[{label:'Agora não'},...(VISITOR()?[{label:'Criar conta',cls:'primary',value:'up'}]:[])]}).then(v=>{if(v==='up')ACT.inkLogin()});return}
  let iv=null;try{const s=await S.db.doc('cinv/'+code).get();iv=s.exists?s.data():null}catch{}
  if(!iv){toast('Este convite não vale mais. Peça um link novo.','err');return}
- if(S.colP[iv.pid]){const r=colRoleOf(iv.pid);if(r==='owner'||(r===iv.role)){openProject(iv.pid);return}}
+ if(S.colP[iv.pid]){const r=colRoleOf(iv.pid);if(r==='owner'||(r===iv.role)){S.worlds.some(w=>w.id===iv.pid)?worldOpen(iv.pid):openProject(iv.pid);return}}
  const v=await modal({title:'👥 Convite',body:`<p style="margin-top:0">Você foi convidado para <b>${esc(iv.title||'um projeto')}</b> como <b>${ROLE_LABEL[iv.role]||iv.role}</b>.</p><p class="small muted">${iv.role==='edit'?'Você poderá escrever e editar capítulos junto com o autor.':'Você poderá ler e deixar comentários.'}</p>`,actions:[{label:'Agora não'},{label:'Aceitar',cls:'primary',value:'ok'}]});
  if(v!=='ok')return;const b=busy('Entrando…');
- try{await S.db.doc('collab/'+iv.pid).update({members:{[S.uid]:iv.role},names:{[S.uid]:myName()},jc:code});S.projects=await Store.list();b.done();renderHome();if(S.projects.some(p=>p.id===iv.pid))openProject(iv.pid);toast('Pronto! Você entrou em “'+(iv.title||'projeto')+'”.')}
+ try{await S.db.doc('collab/'+iv.pid).update({members:{[S.uid]:iv.role},names:{[S.uid]:myName()},jc:code});S.projects=await Store.list();b.done();renderHome();if(S.projects.some(p=>p.id===iv.pid))openProject(iv.pid);else if(S.worlds.some(w=>w.id===iv.pid))worldOpen(iv.pid);toast('Pronto! Você entrou em “'+(iv.title||'projeto')+'”.')}
  catch(e){b.done();console.warn(e);toast('Não foi possível entrar. Talvez o dono tenha removido você ou trocado o link.','err')}}
 const parseColab=t=>{const m=/[?&#]colab=([A-Za-z0-9]{6,12})/.exec(String(t||''));return m?m[1]:''};
 

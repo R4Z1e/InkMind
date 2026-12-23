@@ -27,7 +27,7 @@ async function rvEnsure(lang){if(RVLoaded[lang])return RVLoaded[lang];const v=aw
  const fmt=v.fmt||'gz',buf=v.buf||v;   // gz (site) ou txt (artefato do Claude, que não serve .gz)
  RVLoaded[lang]=(fmt==='txt'?rvCall({t:'load',lang,text:new TextDecoder().decode(buf)}):rvCall({t:'loadBuf',lang,buf:buf.slice(0)})).then(()=>true).catch(e=>{console.warn(e);delete RVLoaded[lang];return false});return RVLoaded[lang]}
 function rvUserWords(){const p=P();if(!p||!RVW)return;const ws=new Set();dictWords(p).forEach(w=>{ws.add(w);w.split(/[\s-]+/).forEach(x=>x&&ws.add(x))});
- (p.codex||[]).forEach(e=>{if(e.name){ws.add(e.name);e.name.split(/[\s,.'’()-]+/).forEach(x=>x&&ws.add(x))}});((p.rvIgnore||{}).words||[]).forEach(w=>ws.add(w));rvCall({t:'user',words:[...ws]}).catch(()=>{})}
+ cxAll(p).forEach(e=>{if(e.name){ws.add(e.name);e.name.split(/[\s,.'’()-]+/).forEach(x=>x&&ws.add(x))}});((p.rvIgnore||{}).words||[]).forEach(w=>ws.add(w));rvCall({t:'user',words:[...ws]}).catch(()=>{})}
 const rvLang=()=>{const p=P();return (p&&p.lang)||S.prefs.spellLang||'pt-BR'};
 
 /* ---------- gerenciador de dicionários ---------- */
@@ -132,7 +132,7 @@ async function rvRun(){const page=$('#page'),p=P();if(!page||!p||!$('#rvPanel'))
    const uniq=[...new Set(toks.map(m=>m[0].replace(/’/g,"'")))];const {bad}=await rvCall({t:'check',lang,words:uniq});
    // palavras com hífen: aceita se todas as partes existem
    const badSet=new Set(bad);const hy=bad.filter(w=>w.includes('-'));if(hy.length){const parts=[...new Set(hy.flatMap(w=>w.split('-')).filter(Boolean))];const r=await rvCall({t:'check',lang,words:parts});const bp=new Set(r.bad);hy.forEach(w=>{if(w.split('-').filter(Boolean).every(x=>!bp.has(x)))badSet.delete(w)})}
-   const names=[...new Set([...(p.codex||[]).map(e=>e.name),...dictWords(p)].flatMap(n=>String(n||'').split(/[\s,.'’()-]+/)).filter(x=>x&&x.length>=3))];
+   const names=[...new Set([...cxAll(p).map(e=>e.name),...dictWords(p)].flatMap(n=>String(n||'').split(/[\s,.'’()-]+/)).filter(x=>x&&x.length>=3))];
    for(const m of toks){const w=m[0].replace(/’/g,"'");if(!badSet.has(w))continue;const near=/^\p{Lu}/u.test(w)?names.find(n=>n!==w&&lev(n.toLowerCase(),w.toLowerCase())<=(n.length>=7?2:1)):null;
     issues.push({s:m.index,e:m.index+m[0].length,cat:'sp',rule:'sp',word:w,msg:near?`Parece o nome “${near}” do seu mundo`:'Palavra não encontrada no dicionário',sug:near?[near]:null,why:near?'Grafia diferente de um nome da wiki ou do dicionário do escritor.':''})}}
   if(pt){const g=rvGrammar(text);issues=issues.filter(x=>x.cat!=='sp'||!g.some(y=>y.cat==='gr'&&y.s<=x.s&&y.e>=x.e));issues.push(...g)}

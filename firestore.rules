@@ -160,6 +160,33 @@ service cloud.firestore {
       allow delete: if fullUser() && colDoc(resource.data.pid).owner == me();
     }
 
+    // Grupos (clubes de leitura, grupos literários, comunidades de RPG): quem tem conta vê e entra se estiver aberto;
+    // cada pessoa só coloca ou tira a si mesma; o resto é com quem criou
+    function grOk(d) {
+      return d.owner == me() && d.name is string && d.name.size() >= 3 && d.name.size() <= 60 &&
+        d.get('desc', '').size() <= 500 && d.kind in ['lit', 'clube', 'rpg'] && d.open is bool &&
+        d.members[me()] == 'owner' &&
+        d.keys().hasOnly(['kind', 'name', 'desc', 'open', 'owner', 'members', 'names', 'banned', 'now', 'meet', 't']);
+    }
+    function grChanged() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function grMe(f) { return request.resource.data.get(f, {}).diff(resource.data.get(f, {})).affectedKeys().hasOnly([me()]); }
+    function grJoin() {
+      return !(me() in resource.data.members) && request.resource.data.members.get(me(), '') == 'm' &&
+        resource.data.open == true && resource.data.members.size() < 200 && !(me() in resource.data.get('banned', {})) &&
+        request.resource.data.names.get(me(), '').size() <= 60;
+    }
+    function grLeave() {
+      return resource.data.members.get(me(), '') == 'm' && !(me() in request.resource.data.members) && !(me() in request.resource.data.names);
+    }
+    match /groups/{gid} {
+      allow read: if fullUser();
+      allow create: if fullUser() && grOk(request.resource.data) && request.resource.data.members.size() == 1;
+      allow update: if fullUser() && (
+        (resource.data.owner == me() && grOk(request.resource.data)) ||
+        (grChanged().hasOnly(['members', 'names']) && grMe('members') && grMe('names') && (grJoin() || grLeave())));
+      allow delete: if fullUser() && (resource.data.owner == me() || isAdmin());
+    }
+
     // Denúncias: qualquer pessoa conectada envia; só a moderação lê e resolve
     match /reports/{rid} {
       allow create: if signedIn() && request.resource.data.by == me() && request.resource.data.status == 'open' &&

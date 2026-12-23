@@ -68,6 +68,18 @@ function mockRule(op, path, next, prev) {
   if (seg[0] === 'cinv' && op !== 'get') { const pid = op === 'delete' ? (prev || {}).pid : next.pid; const c = read('collab/' + pid); if (anon || !c || c.owner !== me) deny(); return; }
   if (seg[0] === 'feedback') { if (op === 'create') { if (!me || next.by !== me || next.status !== 'open') deny(); return; } if (!isAdm()) deny(); return; }
   if (seg[0] === 'reports') { if (op === 'create') { if (!me || next.by !== me || next.status !== 'open') deny(); return; } if (!isAdm()) deny(); return; }
+  if (seg[0] === 'groups') {
+    if (anon || !me) deny(); if (op === 'get') return;
+    const ok = d => d.owner === me && typeof d.name === 'string' && d.name.length >= 3 && d.name.length <= 60 && ['lit', 'clube', 'rpg'].includes(d.kind) && typeof d.open === 'boolean' && (d.members || {})[me] === 'owner' && Object.keys(d).every(k => ['kind', 'name', 'desc', 'open', 'owner', 'members', 'names', 'banned', 'now', 'meet', 't'].includes(k));
+    if (op === 'create') { if (!ok(next) || Object.keys(next.members).length !== 1) deny(); return; }
+    if (op === 'delete') { if (prev.owner !== me && !isAdm()) deny(); return; }
+    if (prev.owner === me) { if (!ok(next)) deny(); return; }
+    const df = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].filter(k => JSON.stringify((a || {})[k]) !== JSON.stringify((b || {})[k]));
+    if (!df(next, prev).every(k => ['members', 'names'].includes(k)) || !df(next.members, prev.members).every(k => k === me) || !df(next.names, prev.names).every(k => k === me)) deny();
+    const join = !prev.members[me] && next.members[me] === 'm' && prev.open === true && !(prev.banned || {})[me], leave = prev.members[me] === 'm' && !next.members[me];
+    if (!join && !leave) deny(); return;
+  }
+  if (seg[0] === 'pubs' && op !== 'get' && seg[1] !== me) deny();
   if (seg[0] === 'hidden' && op !== 'get' && !isAdm()) deny();
   if (seg[0] === 'invites' && (op === 'create' || op === 'update')) { const g = read('games/' + next.gid); if (!g || g.masterId !== me) deny(); }
 }
@@ -125,7 +137,7 @@ export const F = {
     }
     mockRule('update', ref.path, cur, before); write(ref.path, cur);
   },
-  async deleteDoc(ref) { if (/^(collab|cinv)\//.test(ref.path)) mockRule('delete', ref.path, null, read(ref.path)); write(ref.path, null); },
+  async deleteDoc(ref) { if (/^(collab|cinv|groups|pubs)\//.test(ref.path)) mockRule('delete', ref.path, null, read(ref.path)); write(ref.path, null); },
   async getDocs(q) { await 0; const docs = colDocs(q).filter(d => { if (q.path === 'games') return canReadGame(d.data(), uidNow()); return true; }); { const sg = q.path.split('/'); if (sg[0] === 'collab' && sg.length === 3) { const c = read('collab/' + sg[1]); if (!c || !(c.members || {})[uidNow()]) throw fsErr('permission-denied', 'Missing or insufficient permissions. (list ' + q.path + ')'); } if (q.path === 'collab' && !(q.wheres || []).some(w => w.f === 'members.' + uidNow())) throw fsErr('permission-denied', 'list collab sem filtro'); } if (q.path === 'feedback' && !isAdm()) throw fsErr('permission-denied', 'Missing or insufficient permissions. (list feedback)'); if (q.path === 'reports' && !isAdm()) throw fsErr('permission-denied', 'Missing or insufficient permissions. (list reports)'); { const sg = q.path.split('/'); if (sg[0] === 'games' && (sg[2] === 'gmmaps' || sg[2] === 'secret')) { const g = read('games/' + sg[1]); if (!g || g.masterId !== uidNow()) throw fsErr('permission-denied', 'Missing or insufficient permissions. (list ' + q.path + ')'); } } if (q.path === 'games' && !(q.wheres||[]).length) {}  return { docs, size: docs.length, empty: !docs.length }; },
   onSnapshot(t, cb, err) {
     try { if (t.type === 'doc') mockRule('get', t.path); else { { const cm = /^collab\/([^/]+)\/(k|notes)$/.exec(t.path); if (cm) { const c = read('collab/' + cm[1]); if (!c || !(c.members || {})[uidNow()]) throw fsErr('permission-denied', 'no read ' + t.path); } } const m = /^games\/([^/]+)\/(maps|requests|secret|gmmaps)$/.exec(t.path); if (m) { const g = read('games/' + m[1]); if (g && (m[2] === 'maps' ? !canReadGame(g, uidNow()) : g.masterId !== uidNow())) throw fsErr('permission-denied', 'no read ' + t.path); } } } catch (e) { setTimeout(() => err && err(e), 0); return () => {}; }

@@ -49,7 +49,7 @@ const ICONS={
 };
 
 /* ============ estado ============ */
-const S={uid:null,user:null,isAdmin:false,canWrite:null,homeFolder:'*',backend:'local',db:null,base:null,assets:null,downloads:null,prefs:{kind:'prefs',theme:'inkmind',accent:'',brandV:1},projects:[],P:null,cid:null,cache:{},view:'write',chDirty:false,codexCat:'Todos',codexQ:'',imp:null,conv:null,exp:{scope:'all',fmt:'pdf',page:'a5',title:true,toc:true,wm:true,codex:null,numbers:true,sel:{}}};
+const S={worlds:[],uid:null,user:null,isAdmin:false,canWrite:null,homeFolder:'*',backend:'local',db:null,base:null,assets:null,downloads:null,prefs:{kind:'prefs',theme:'inkmind',accent:'',brandV:1},projects:[],P:null,cid:null,cache:{},view:'write',chDirty:false,codexCat:'Todos',codexQ:'',imp:null,conv:null,exp:{scope:'all',fmt:'pdf',page:'a5',title:true,toc:true,wm:true,codex:null,numbers:true,sel:{}}};
 const P=()=>S.P;
 const STATUS={rascunho:'Rascunho',revisao:'Em revisão',pronto:'Pronto'};
 const GENRES=['Fantasia','Ficção científica','Terror','Romance','Mistério','Aventura','Drama','Histórico','Outro'];

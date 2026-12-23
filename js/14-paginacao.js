@@ -14,7 +14,7 @@ function tNodes(el){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);c
 function wordEnds(el){const out=[];tNodes(el).forEach((n,i)=>{const re=/\S+/g;let m;while((m=re.exec(n.data)))out.push([i,m.index,m.index+m[0].length])});return out}
 function cutAt(el,k,ends,first){const c=el.cloneNode(true),tn=tNodes(c),r=document.createRange();
  if(first){r.setStart(tn[ends[k-1][0]],ends[k-1][2]);r.setEndAfter(c.lastChild);r.deleteContents()}else{r.setStart(c,0);r.setEnd(tn[ends[k][0]],ends[k][1]);r.deleteContents()}return c}
-function pgOpts(){const x=S.exp;return{title:!!x.title,toc:!!x.toc,codex:!!x.codex&&P().codex.length>0,numbers:x.numbers!==false}}
+function pgOpts(){const x=S.exp;return{title:!!x.title,toc:!!x.toc,codex:!!x.codex&&cxAll().length>0,numbers:x.numbers!==false}}
 async function paginate(chs,o,onProg){const p=P(),s=p.settings,c=prCfg(p),px=c.pt*96/72,CW=c.W-c.m[1]-c.m[3],CH=c.H-c.m[0]-c.m[2];
  let st=$('#pgStyle');if(!st){st=document.createElement('style');st.id='pgStyle';document.head.appendChild(st)}
  st.textContent=proseCSS({...s,indentEm:c.ind},'.pgc',px)+PG_CSS+`.pgc .tp-wrap img{max-height:${Math.round(CH*.55)}px}`+(s.align==='justify'?'.pgc .split-a{text-align-last:justify}':'');

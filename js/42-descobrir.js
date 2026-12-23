@@ -12,16 +12,16 @@ const GEN_MAIN=['Fantasia','Romance','Terror','Ficção científica','Aventura',
 const pubK=p=>p.owner+'__'+p.id;
 const nInt=(v,a,b)=>{v=Math.round(+v);return v>=a&&v<=b?v:0};
 /* junta as reações de todos os registros lidos em loadPubs */
-function socBuild(docs){const R={},C={},hid={},mine={re:{},cm:{}};
+function socBuild(docs){const R={},C={},hid={},mine={re:{},cm:{}},fo={},fg={},ls={},wd={};
  for(const {id:u,D} of docs){if(D.hc)for(const c in D.hc)if(D.hc[c])hid[u+'|'+c]=1;
-  if(u===S.uid)mine.has=1;
+  if(u===S.uid)mine.has=1;if(D.ls)ls[u]=D.ls;if(D.wd)wd[u]=D.wd;for(const x in D.fo||{})if(D.fo[x]&&x!==u){(fo[x]=fo[x]||[]).push({u,t:+D.fo[x]||0});(fg[u]=fg[u]||[]).push(x)}
   for(const k in D.re||{}){const e=D.re[k];if(!e||k.startsWith(u+'__'))continue;const r=R[k]=R[k]||{l:0,n:0,sum:0,by:[]};if(e.l)r.l++;const s=nInt(e.s,1,5);if(s){r.n++;r.sum+=s}if(e.l||s)r.by.push({u,l:e.l?1:0,s,t:+e.t||0});if(u===S.uid)mine.re[k]=e}
   for(const c in D.cm||{}){const e=D.cm[c];if(!e||!e.k||!e.x)continue;(C[e.k]=C[e.k]||[]).push({id:c,u,x:String(e.x).slice(0,800),t:+e.t||0,...(typeof e.c==='string'?{c:e.c}:{}),...(typeof e.q==='string'&&e.q?{q:e.q.slice(0,240),n:+e.n||0}:{})})}}
- for(const k in C)C[k].sort((a,b)=>b.t-a.t);S.soc={R,C,hid,mine}}
+ for(const k in C)C[k].sort((a,b)=>b.t-a.t);S.soc={R,C,hid,mine,fo,fg,ls,wd}}
 const socOf=p=>{const k=pubK(p),r=(S.soc&&S.soc.R[k])||{l:0,n:0,sum:0},c=cmtsOf(p).length;return{l:r.l,n:r.n,avg:r.n?r.sum/r.n:0,c,pop:r.l+r.n+c}};
 const cmtsOf=p=>((S.soc&&S.soc.C[pubK(p)])||[]).filter(c=>!isBlocked(c.u)&&!S.soc.hid[p.owner+'|'+c.id]&&!S.hidden.has('cm__'+c.u+'__'+c.id));
 const socMe=p=>(S.soc&&S.soc.mine.re[pubK(p)])||{};
-async function socWrite(patch){const ref=S.db.doc('pubs/'+S.uid),s=await ref.get(),about={name:myName(),bio:String(prof().bio||'').slice(0,300),emoji:prof().emoji||'',color:prof().color||''};
+async function socWrite(patch){const ref=S.db.doc('pubs/'+S.uid),s=await ref.get(),about=aboutMe();
  if(!s.exists)await ref.set({uid:S.uid,items:{},...patch,about});else await ref.update({...patch,about});S.authors=S.authors||{};S.authors[S.uid]=about}
 function socCan(what){if(VISITOR()){visitorBlock(what);return false}if(S.backend!=='cloud'||!S.uid){toast('Entre na sua conta para '+what+'.');return false}return true}
 async function reactSet(p,ch){const k=pubK(p),old=socMe(p),now={l:old.l?1:0,s:nInt(old.s,1,5),...ch,t:Date.now()},empty=!now.l&&!now.s;
@@ -99,7 +99,7 @@ async function renderBook(p){S.BK=p;S.BKT=null;S.P=null;const k=S.env==='studio'
   <section class="bk">${coverHTML(p,'bkcov')}<div class="bk-t"><h1>${esc(p.title)}</h1><p class="bk-by">por <button class="lnk" data-act="authorOpen" data-o="${esc(p.owner)}">${esc(p.author||'Autor desconhecido')}</button></p>
    <p class="bk-m">${[rpg?'Campanha de RPG':'',p.genre,PUB_ST[p.st],(p.chapters||0)+' '+(rpg?(p.chapters===1?'seção':'seções'):(p.chapters===1?'capítulo':'capítulos')),fmtK(p.words||0)+' palavras'].filter(Boolean).map(esc).join(' · ')} ${ageTag(p)}</p>
    <div id="bkSt" class="bk-st"></div>
-   <div class="row wrap bk-act"><button class="btn primary" data-act="bkRead">${lb&&lb.st==='lendo'?`Continuar no capítulo ${lb.i+1}`:'Ler'}</button>${rpg?'<button class="btn primary" data-act="bkPlay">Ir para a mesa</button>':''}<button class="btn" data-act="bkLib" id="bkLib"></button>${mine?'':'<button class="btn" data-act="bkLike" id="bkLike"></button>'}<button class="btn ghost" data-act="bkMore" aria-label="Mais opções">${I('more')}</button></div>
+   <div class="row wrap bk-act"><button class="btn primary" data-act="bkRead">${lb&&lb.st==='lendo'?`Continuar no capítulo ${lb.i+1}`:'Ler'}</button>${rpg?'<button class="btn primary" data-act="bkPlay">Ir para a mesa</button>':''}<button class="btn" data-act="bkLib" id="bkLib"></button>${mine?'':'<button class="btn" data-act="bkLike" id="bkLike"></button>'}<button class="btn" data-act="lsAdd">${I('toc')} Lista</button><button class="btn" data-act="shareGo" data-k="obra" data-a="${esc(p.owner)}.${esc(p.id)}" data-t="${esc(p.title)}" aria-label="Compartilhar">${I('share')}</button><button class="btn ghost" data-act="bkMore" aria-label="Mais opções">${I('more')}</button></div>
    ${p.synopsis?`<p class="bk-s">${esc(p.synopsis)}</p>`:'<p class="bk-s muted">O autor ainda não escreveu a sinopse.</p>'}
    ${(p.tags||[]).length?`<div class="chips">${p.tags.map(t=>`<button class="chip" data-act="tagGo" data-t="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
    ${rpg?`<p class="small"><span class="pill mo" data-mo="${esc(p.id)}" data-mid="${esc(p.owner)}"></span></p>`:''}</div></section>
@@ -143,4 +143,4 @@ function pubBind(root,p){$$('[data-pf]',root).forEach(i=>i.onchange=()=>{p.pub={
 {const _re=RENDER.export;RENDER.export=function(...a){const r=_re.apply(this,a);const c=$('.pubcard');if(c&&S.backend==='cloud'&&!c.querySelector('[data-pf]')){const b=c.querySelector('.row.wrap');if(b){b.insertAdjacentHTML('beforebegin','<div class="pfs">'+pubFields(P())+'</div>');pubBind(c,P())}}return r}}
 {const _pd=ACT.pubDo;ACT.pubDo=async function(...a){const p=P();if(S.backend==='cloud'&&!(p.pub&&p.pub.age)){const v=await modal({title:'Antes de publicar',body:`<p style="margin-top:0">A classificação indicativa ajuda cada leitor a escolher. Você pode mudar depois.</p>${pubFields(p)}`,onMount:ov=>pubBind(ov,p),actions:[{label:'Cancelar'},{label:'Publicar',cls:'primary',onClick:ov=>{if(!$('[data-pf=age]',ov).value){toast('Escolha a classificação.');return false}$$('[data-pf]',ov).forEach(i=>i.onchange());return 'ok'}}]});if(v!=='ok')return}return _pd.apply(this,a)}}
 /* moderação também esconde comentários */
-{const _mh=modHide;modHide=async function(t,hide){if(t.type!=='cm')return _mh.apply(this,arguments);const id='cm__'+t.owner+'__'+t.id;try{if(hide){await S.db.doc('hidden/'+id).set({type:'cm',id:t.id,owner:t.owner||null,title:String(t.title||'').slice(0,120),by:S.uid,t:Date.now()});S.hidden.add(id)}else{await S.db.doc('hidden/'+id).delete();S.hidden.delete(id)}toast(hide?'Comentário ocultado.':'Comentário visível de novo.');if($('#modBox'))drawMod()}catch(e){console.warn(e);toast('Sem permissão de moderação.','err')}}}
+{const _mh=modHide;modHide=async function(t,hide){if(!['cm','world','prof','grp','list'].includes(t.type))return _mh.apply(this,arguments);const id=t.type+'__'+t.owner+'__'+t.id;try{if(hide){await S.db.doc('hidden/'+id).set({type:t.type,id:t.id,owner:t.owner||null,title:String(t.title||'').slice(0,120),by:S.uid,t:Date.now()});S.hidden.add(id)}else{await S.db.doc('hidden/'+id).delete();S.hidden.delete(id)}toast(hide?'Conteúdo ocultado.':'Conteúdo visível de novo.');if($('#modBox'))drawMod()}catch(e){console.warn(e);toast('Sem permissão de moderação.','err')}}}

@@ -271,10 +271,10 @@ ACT.insImg=async()=>{saveSel();
 ACT.insScene=()=>insertHTML('<hr class="scene"><p><br></p>');
 ACT.insBox=()=>insertHTML('<aside class="boxed"><p>'+(P().type==='rpg'?'Leia em voz alta: ':'')+'…</p></aside><p><br></p>');
 ACT.insStat=async()=>{saveSel();
- const p=P();if(!p.codex.length){toast('O compêndio está vazio. Crie fichas na aba Compêndio.');return}
- const id=await modal({title:'Inserir ficha do compêndio',body:`<div class="cklist" style="max-height:340px">${p.codex.map(e=>`<label style="cursor:pointer"><input type="radio" name="sb" value="${e.id}"> <b>${esc(e.name)}</b> <span class="muted small">${esc(e.cat)}</span></label>`).join('')}</div>`,
+ const p=P();if(!cxAll(p).length){toast('O compêndio está vazio. Crie fichas na aba Compêndio.');return}
+ const id=await modal({title:'Inserir ficha do compêndio',body:`<div class="cklist" style="max-height:340px">${cxAll(p).map(e=>`<label style="cursor:pointer"><input type="radio" name="sb" value="${e.id}"> <b>${esc(e.name)}</b> <span class="muted small">${esc(e.cat)}</span></label>`).join('')}</div>`,
   actions:[{label:'Cancelar'},{label:'Inserir',cls:'primary',onClick:ov=>{const r=$('input[name=sb]:checked',ov);return r?r.value:false}}]});
- const e=p.codex.find(x=>x.id===id);if(e)insertHTML(statblockHTML(e)+'<p><br></p>');
+ const e=cxAll(p).find(x=>x.id===id);if(e)insertHTML(statblockHTML(e)+'<p><br></p>');
 };
 function statblockHTML(e){
  const ab=(e.attrs||[]).filter(([k,v])=>/^[A-ZÇ]{3}$/.test(k)&&v!=='');const other=(e.attrs||[]).filter(([k,v])=>!/^[A-ZÇ]{3}$/.test(k)&&v!=='');
@@ -355,6 +355,7 @@ ACT.cxCat=el=>{S.codexCat=el.dataset.c;RENDER.codex()};
 ACT.cxNew=()=>editEntry(null);
 ACT.cxEdit=el=>editEntry(el.dataset.id);
 async function editEntry(id){
+ if(id&&cxWorld(id))return wEdit(cxWorld(id),id,cxDone);
  const p=P(),cats=catsOf(p);
  const isNew=!id;const e=isNew?{id:uid(),cat:S.codexCat!=='Todos'?S.codexCat:cats[0],name:'',img:null,tags:'',attrs:[],desc:''}:clone(p.codex.find(x=>x.id===id));
  if(isNew)e.attrs=catAttrsOf(p,e.cat).map(k=>[k,'']);
@@ -716,7 +717,7 @@ async function gather(){
  return out;
 }
 function partHTML(t){return `<div class="partpg"><div class="pk">✦</div><div class="pt">${esc(t)}</div></div>`}
-function codexHTML(){const p=P();const cats=catsOf(p);return cats.map(cat=>{const es=p.codex.filter(e=>e.cat===cat);if(!es.length)return'';return `<h2>${esc(cat)}</h2>`+es.map(e=>(e.img?`<img src="${esc(e.img)}" alt="" style="width:40%">`:'')+statblockHTML(e)).join('')}).join('')}
+function codexHTML(){const p=P();const cats=catsOf(p);return cats.map(cat=>{const es=cxAll(p).filter(e=>e.cat===cat&&!e.priv);if(!es.length)return'';return `<h2>${esc(cat)}</h2>`+es.map(e=>(e.img?`<img src="${esc(e.img)}" alt="" style="width:40%">`:'')+statblockHTML(e)).join('')}).join('')}
 function proseCSS(s,root,px){return `
 ${root}{font-family:${fontStack(s.bodyFont)};font-size:${px}px;line-height:${s.lineHeight};color:#1b1b1b;background:#fff}
 ${root} p{margin:0;text-indent:${s.paraStyle==='book'?(s.indentEm??1.5)+'em':'0'};${s.paraStyle==='web'?'margin-bottom:.8em;':''}text-align:${s.align}}
@@ -736,7 +737,7 @@ ${root} .partpg{text-align:center;padding-top:30%}${root} .partpg .pk{color:#8b3
 ${root} .toc h2{text-align:center}${root} .toc p{text-indent:0;margin:.35em 0;text-align:left}
 `}
 function titleHTML(){const p=P();return `<div class="titlepage">${p.cover?`<img src="${esc(p.cover)}" alt="">`:''}<div class="t">${esc(p.title)}</div>${p.author?`<div class="a">${esc(p.author)}</div>`:''}${p.synopsis?`<p class="syn">${esc(p.synopsis)}</p>`:''}</div>`}
-function tocHTML(chs){return `<div class="toc"><h2>Sumário</h2>${chs.map(c=>(c.part?`<p style="margin-top:.9em"><b>${esc(c.part)}</b></p>`:'')+`<p>${tocPre(c)}${esc(c.title)}</p>`).join('')}${S.exp.codex&&P().codex.length?`<p>Apêndice — ${P().type==='rpg'?'Compêndio':'Wiki do mundo'}</p>`:''}</div>`}
+function tocHTML(chs){return `<div class="toc"><h2>Sumário</h2>${chs.map(c=>(c.part?`<p style="margin-top:.9em"><b>${esc(c.part)}</b></p>`:'')+`<p>${tocPre(c)}${esc(c.title)}</p>`).join('')}${S.exp.codex&&cxAll().length?`<p>Apêndice — ${P().type==='rpg'?'Compêndio':'Wiki do mundo'}</p>`:''}</div>`}
 function withDropcap(html,dc=P().settings.dropcap){
  if(!dc)return html;const d=document.createElement('div');d.innerHTML=html;const p=d.firstElementChild;if(!p||p.tagName!=='P')return html;
  const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);let tn;while((tn=w.nextNode())&&!tn.textContent.trim());if(!tn)return html;
@@ -765,7 +766,7 @@ async function exportPDF_v1(chs,name,b){
  const wpx=Math.round((pg.w-margin[1]-margin[3])*3.7795),hpx=Math.round((pg.h-margin[0]-margin[2])*3.7795);
  const host=document.createElement('div');host.style.cssText=`position:fixed;left:-20000px;top:0;width:${wpx}px`;document.body.appendChild(host);
  const st=document.createElement('style');st.textContent=proseCSS(s,'.pdfr',Math.round(s.fontSize*.78*10)/10)+`.pdfr{width:${wpx}px}.pdfr .titlepage{min-height:${hpx-4}px;padding-top:12%}`;host.appendChild(st);
- const parts=[];if(x.title)parts.push(titleHTML());if(x.toc&&chs.length>1)parts.push(tocHTML(chs));chs.forEach(c=>{if(c.part)parts.push(partHTML(c.part));parts.push(chapterHTML(c))});if(x.codex&&p.codex.length)parts.push(`<h1>${p.type==='rpg'?'Compêndio':'Wiki do mundo'}</h1>`+codexHTML());
+ const parts=[];if(x.title)parts.push(titleHTML());if(x.toc&&chs.length>1)parts.push(tocHTML(chs));chs.forEach(c=>{if(c.part)parts.push(partHTML(c.part));parts.push(chapterHTML(c))});if(x.codex&&cxAll(p).length)parts.push(`<h1>${p.type==='rpg'?'Compêndio':'Wiki do mundo'}</h1>`+codexHTML());
  const els=parts.map(h=>{const d=document.createElement('div');d.className='pdfr';d.innerHTML=h;host.appendChild(d);return d});
  try{
   await document.fonts.ready;await waitImgs(host);
@@ -828,7 +829,7 @@ async function exportDOCX(chs,name,b){
   if(kickTxt(c))children.push(new D.Paragraph({children:[new D.TextRun({text:kickTxt(c).toUpperCase(),size:18,color:'777777'})],alignment:D.AlignmentType.CENTER,pageBreakBefore:i>0||x.title||x.toc,spacing:{before:1200}}));
   children.push(new D.Paragraph({children:[new D.TextRun(c.title)],heading:D.HeadingLevel.HEADING_1,pageBreakBefore:p.type==='rpg'&&(i>0||x.title||x.toc)}));
   children.push(...await blocks(c.html));}
- if(x.codex&&p.codex.length){children.push(new D.Paragraph({children:[new D.TextRun(p.type==='rpg'?'Compêndio':'Wiki do mundo')],heading:D.HeadingLevel.HEADING_1,pageBreakBefore:true}));children.push(...await blocks(codexHTML()))}
+ if(x.codex&&cxAll(p).length){children.push(new D.Paragraph({children:[new D.TextRun(p.type==='rpg'?'Compêndio':'Wiki do mundo')],heading:D.HeadingLevel.HEADING_1,pageBreakBefore:true}));children.push(...await blocks(codexHTML()))}
  const doc=new D.Document({creator:p.author||'Inkmind',title:p.title,footnotes:FN.map,
   styles:{default:{document:{run:{font:s.bodyFont,size:sz}},heading1:{run:{font:s.headFont,size:sz*2,bold:true},paragraph:{alignment:D.AlignmentType.CENTER,spacing:{after:480}}},heading2:{run:{font:s.headFont,size:Math.round(sz*1.5),bold:true},paragraph:{spacing:{before:320,after:160}}},heading3:{run:{font:s.headFont,size:Math.round(sz*1.2),bold:true}}}},
   sections:[{...(typeof lyDocx==='function'?lyDocx(D):{properties:{}}),children}]});
@@ -847,7 +848,7 @@ async function exportEPUB(chs,name,b){
  const files=[];
  if(x.title){const body=await toX(titleHTML());files.push({id:'title',fn:'title.xhtml',title:'Capa'});zip.file('OEBPS/title.xhtml',page(p.title,body))}
  for(let i=0;i<chs.length;i++){b.set(`Convertendo capítulo ${i+1}/${chs.length}…`);const c=chs[i];if(c.part){const pf=`part${i+1}.xhtml`;files.push({id:'part'+(i+1),fn:pf,title:c.part});zip.file('OEBPS/'+pf,page(c.part,await toX(partHTML(c.part))))}const fn=`ch${i+1}.xhtml`;files.push({id:'ch'+(i+1),fn,title:c.title});zip.file('OEBPS/'+fn,page(c.title,await toX(chapterHTML(c))))}
- if(x.codex&&p.codex.length){files.push({id:'codex',fn:'codex.xhtml',title:p.type==='rpg'?'Compêndio':'Wiki do mundo'});zip.file('OEBPS/codex.xhtml',page('Apêndice',await toX(`<h1>${p.type==='rpg'?'Compêndio':'Wiki do mundo'}</h1>`+codexHTML())))}
+ if(x.codex&&cxAll(p).length){files.push({id:'codex',fn:'codex.xhtml',title:p.type==='rpg'?'Compêndio':'Wiki do mundo'});zip.file('OEBPS/codex.xhtml',page('Apêndice',await toX(`<h1>${p.type==='rpg'?'Compêndio':'Wiki do mundo'}</h1>`+codexHTML())))}
  zip.file('OEBPS/nav.xhtml',page('Sumário',`<nav epub:type="toc" id="toc"><h2>Sumário</h2><ol>${files.filter(f=>f.id!=='title').map(f=>`<li><a href="${f.fn}">${esc(f.title)}</a></li>`).join('')}</ol></nav>`));
  const coverImg=p.cover&&imgMap[p.cover]?imgs.find(i=>i.fn===imgMap[p.cover]):null;
  const bid='urn:uuid:'+(crypto.randomUUID?crypto.randomUUID():uid());
@@ -860,7 +861,7 @@ async function exportHTML(chs,name){
  const p=P(),s=p.settings,x=S.exp;let wmCss='';
  if(x.wm&&s.wm.enabled){const it=await wmItem(s.wm,2);if(it){const g=s.wm.mode==='tile'?(+s.wm.gap||0):0;const url=it.render(g).toDataURL('image/png');wmCss=`body::after{content:'';position:fixed;inset:0;pointer-events:none;background:url(${url}) ${s.wm.mode==='tile'?'repeat':'no-repeat'};background-size:${it.RW+g}px ${it.RH+g}px;background-position:${s.wm.mode==='tile'?'center top':WM_POS[s.wm.mode]}}`}}
  const fonts=[s.bodyFont,s.headFont].map(n=>FONTS.find(f=>f[0]===n)).filter(Boolean).map(f=>'family='+f[2]).join('&');
- const body=(x.title?titleHTML()+'<hr class="pg">':'')+(x.toc&&chs.length>1?tocHTML(chs)+'<hr class="pg">':'')+chs.map(c=>(c.part?partHTML(c.part)+'<hr class="pg">':'')+chapterHTML(c)).join('<hr class="pg">')+(x.codex&&p.codex.length?'<hr class="pg"><h1>'+(p.type==='rpg'?'Compêndio':'Wiki do mundo')+'</h1>'+codexHTML():'');
+ const body=(x.title?titleHTML()+'<hr class="pg">':'')+(x.toc&&chs.length>1?tocHTML(chs)+'<hr class="pg">':'')+chs.map(c=>(c.part?partHTML(c.part)+'<hr class="pg">':'')+chapterHTML(c)).join('<hr class="pg">')+(x.codex&&cxAll(p).length?'<hr class="pg"><h1>'+(p.type==='rpg'?'Compêndio':'Wiki do mundo')+'</h1>'+codexHTML():'');
  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(p.title)}</title>${fonts?`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">`:''}<style>body{margin:0;background:#f4efe6}main{max-width:${s.pageWidth}px;margin:40px auto;background:#fff;padding:60px 70px;box-shadow:0 4px 30px rgba(0,0,0,.08)}@media(max-width:700px){main{margin:0;padding:30px 20px}}hr.pg{border:0;height:1px;background:#e5ddd0;margin:4em 0}hr.pg::before{content:none}${proseCSS(s,'main',s.fontSize)}${wmCss}</style></head><body><main>${body}</main></body></html>`;
  await saveFile(name+'.html',html);
 }
@@ -879,6 +880,6 @@ function htmlToMd(html){
  return blk(d).replace(/\n{3,}/g,'\n\n');
 }
 function buildMD(chs){const p=P(),x=S.exp;let md='';if(x.title){md+=`# ${p.title}\n\n`;if(p.author)md+=`*${p.author}*\n\n`;if(p.synopsis)md+=`> ${p.synopsis}\n\n`}
- chs.forEach(c=>{if(c.part)md+=`\n# ${c.part}\n\n`;md+=`\n## ${tocPre(c)}${c.title}\n\n`+htmlToMd(c.html)});if(x.codex&&p.codex.length)md+=`\n## ${p.type==='rpg'?'Compêndio':'Wiki do mundo'}\n\n`+htmlToMd(codexHTML());return md.trim()+'\n'}
+ chs.forEach(c=>{if(c.part)md+=`\n# ${c.part}\n\n`;md+=`\n## ${tocPre(c)}${c.title}\n\n`+htmlToMd(c.html)});if(x.codex&&cxAll(p).length)md+=`\n## ${p.type==='rpg'?'Compêndio':'Wiki do mundo'}\n\n`+htmlToMd(codexHTML());return md.trim()+'\n'}
 function buildTXT(chs){const p=P(),x=S.exp;const tx=h=>{const d=document.createElement('div');d.innerHTML=h.replace(/<hr[^>]*>/g,'<p>* * *</p>');$$('p,h1,h2,h3,h4,li,tr,blockquote',d).forEach(e=>e.append('\n\n'));return d.textContent.replace(/\n{3,}/g,'\n\n').trim()};
  let t='';if(x.title)t+=p.title.toUpperCase()+'\n'+(p.author?p.author+'\n':'')+'\n';chs.forEach(c=>{if(c.part)t+=`\n\n\n${c.part.toUpperCase()}\n${'#'.repeat(Math.min(60,c.part.length))}\n`;t+=`\n\n${kickTxt(c)?kickTxt(c).toUpperCase()+'\n':''}${c.title}\n${'='.repeat(Math.min(60,c.title.length))}\n\n`+tx(c.html)});return t.trim()+'\n'}

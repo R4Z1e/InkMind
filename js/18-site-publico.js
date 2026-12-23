@@ -6,7 +6,7 @@ const isAdminU=()=>FBM()&&!!INK.user.email&&INK.emailVerified&&INK_ADMINS.map(x=
 const isBlocked=uid=>!!(uid&&(S.prefs.blocked||{})[uid]);
 S.hidden=new Set();
 async function loadHidden(){if(!ACL()&&!VISITOR())return;try{const s=await S.db.collection('hidden').get();S.hidden=new Set(s.docs.map(d=>d.id))}catch(e){console.warn('ocultos',e)}}
-const hidPub=(o,id)=>'pub__'+o+'__'+id,hidGame=id=>'game__'+id;
+const hidPub=(o,id)=>'pub__'+o+'__'+id,hidGame=id=>'game__'+id,hidOf=t=>t.type==='game'?hidGame(t.id):t.type==='pub'||!t.type?hidPub(t.owner,t.id):t.type+'__'+t.owner+'__'+t.id;
 
 /* ---------- excluir conta ---------- */
 ACT.inkDelete=async()=>{if(!(window.INK&&INK.user))return;const vis=VISITOR(),pw=INK.provider==='password';let typed='',pass='';
@@ -66,13 +66,13 @@ let MOD_R=[];
 ACT.modPanel=async()=>{if(!isAdminU())return;await loadHidden();try{const s=await S.db.collection('reports').where('status','==','open').get();MOD_R=s.docs.map(d=>({rid:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){console.warn(e);MOD_R=[];toast('Não consegui ler as denúncias (permissão).','err')}
  await modal({title:'🛡 Moderação',wide:true,body:'<div id="modBox"></div>',onMount:()=>drawMod(),actions:[{label:'Fechar',cls:'primary'}]})};
 function drawMod(){const box=$('#modBox');if(!box)return;
- box.innerHTML=`<h4 class="pl-h">Denúncias abertas ${MOD_R.length?`<span class="ik-badge">${MOD_R.length}</span>`:''}</h4>${MOD_R.length?MOD_R.map((r,i)=>{const tg=r.target||{},hid=S.hidden.has(tg.type==='game'?hidGame(tg.id):hidPub(tg.owner,tg.id));
-  return `<div class="mod-r"><div class="mod-h"><b>${tg.type==='game'?'🎲 Mesa':'📖 Publicação'}: ${esc(tg.title||tg.id||'')}</b>${hid?'<span class="pill">oculto</span>':''}<span class="sp"></span><small class="muted">${new Date(r.t||0).toLocaleString('pt-BR')}</small></div>
+ box.innerHTML=`<h4 class="pl-h">Denúncias abertas ${MOD_R.length?`<span class="ik-badge">${MOD_R.length}</span>`:''}</h4>${MOD_R.length?MOD_R.map((r,i)=>{const tg=r.target||{},hid=S.hidden.has(hidOf(tg));
+  return `<div class="mod-r"><div class="mod-h"><b>${{game:'🎲 Mesa',world:'🌍 Universo',prof:'👤 Perfil',grp:'👥 Grupo',cm:'💬 Comentário',list:'📋 Lista'}[tg.type]||'📖 Publicação'}: ${esc(tg.title||tg.id||'')}</b>${hid?'<span class="pill">oculto</span>':''}<span class="sp"></span><small class="muted">${new Date(r.t||0).toLocaleString('pt-BR')}</small></div>
    <div class="small"><b>${esc(reasonLabel(r.reason))}</b>${r.text?` — ${esc(r.text)}`:''}</div><div class="small muted">Denunciado por ${esc(r.byName||'—')}</div>
    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-mro="${i}">Abrir</button><button class="btn sm ${hid?'':'primary'}" data-mh="${i}">${hid?'Reexibir':tg.type==='game'?'Ocultar e fechar a mesa':'Ocultar'}</button><button class="btn sm ghost" data-mx="${i}">Arquivar denúncia</button></div></div>`}).join(''):'<p class="muted small">Nenhuma denúncia aberta. 🎉</p>'}
   <h4 class="pl-h">Ocultos</h4>${S.hidden.size?[...S.hidden].map(h=>{const [ty,a,b2]=h.split('__');return `<div class="pl-row"><span>${ty==='game'?'🎲':'📖'} ${esc(b2||a)}</span><span class="sp"></span><button class="btn sm ghost" data-uh="${esc(h)}">Reexibir</button></div>`}).join(''):'<p class="muted small">Nada oculto.</p>'}`;
- $$('[data-mro]',box).forEach(b=>b.onclick=()=>{const tg=MOD_R[+b.dataset.mro].target||{};$('.ov')&&$('.ov').remove();if(tg.type==='game')openTable(tg.id);else renderReader(tg.owner,tg.id,0)});
- $$('[data-mh]',box).forEach(b=>b.onclick=()=>{const tg=MOD_R[+b.dataset.mh].target||{};modHide(tg,!S.hidden.has(tg.type==='game'?hidGame(tg.id):hidPub(tg.owner,tg.id)))});
+ $$('[data-mro]',box).forEach(b=>b.onclick=()=>{const tg=MOD_R[+b.dataset.mro].target||{};$('.ov')&&$('.ov').remove();if(tg.type==='game')openTable(tg.id);else if(tg.type==='world')worldPub(tg.owner,tg.id);else if(tg.type==='prof'||tg.type==='cm'||tg.type==='list')renderProfile(tg.owner);else if(tg.type==='grp')groupOpen(tg.id);else renderReader(tg.owner,tg.id,0)});
+ $$('[data-mh]',box).forEach(b=>b.onclick=()=>{const tg=MOD_R[+b.dataset.mh].target||{};modHide(tg,!S.hidden.has(hidOf(tg)))});
  $$('[data-mx]',box).forEach(b=>b.onclick=async()=>{const r=MOD_R[+b.dataset.mx];try{await S.db.doc('reports/'+r.rid).update({status:'resolved',resolvedAt:Date.now()});MOD_R=MOD_R.filter(x=>x!==r);drawMod()}catch(e){toast('Sem permissão.','err')}});
  $$('[data-uh]',box).forEach(b=>b.onclick=async()=>{try{await S.db.doc('hidden/'+b.dataset.uh).delete();S.hidden.delete(b.dataset.uh);drawMod()}catch{toast('Sem permissão.','err')}})}
 
