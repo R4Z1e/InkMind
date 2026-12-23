@@ -35,7 +35,6 @@ async def livro(b):
       const C=(cat,name,desc,attrs)=>P().codex.push({id:uid(),cat,name,desc,img:null,tags:'',attrs});
       C('Personagem','Elara','Última guardiã do grimório. Ouve o que os selos dizem.',[['Idade','19'],['Origem','Vale Raso']]);C('Personagem','Tavish','Espadachim que deve a vida à família de Elara.',[['Idade','27']]);C('Local','Torre de Ennor','Uma torre sem portas. Só abre para quem sabe o nome dela.',[]);C('Objeto','Grimório de Vael','As páginas se escrevem sozinhas quando um selo se rompe.',[]);C('Grupo','Os Seis','Os que juraram manter os selos fechados.',[]);C('Local','Vale Raso','Vila entre o rio e a névoa. Ninguém sai depois do sino.',[]);
       S.chDirty=false;await openChapter(P().chapters[0].id,true);saveProject()})""", TX); await a.wait_for_timeout(1500)
-    await foto(a, 'escrever', 1120, 700)
     await a.evaluate('''(async()=>{const im=new Image();im.src='img/arte-limpa.webp';await im.decode();const cut=(x,y,w,h)=>{const c=document.createElement('canvas');c.width=480;c.height=300;c.getContext('2d').drawImage(im,x,y,w,h,0,0,480,300);return c.toDataURL('image/webp',.85)};
       const rt=(r,o,h,i)=>{const L=defaultLook(r,o,'e'+i);Object.assign(L,{hairColor:h,bg:'#241338'});const c=document.createElement('canvas');c.width=480;c.height=300;const q=document.createElement('canvas');q.width=300;q.height=360;drawPortrait(q.getContext('2d'),L,300,360);const x=c.getContext('2d');x.fillStyle='#1c1030';x.fillRect(0,0,480,300);x.drawImage(q,0,20,300,300,90,0,300,300);return c.toDataURL('image/webp',.85)};
       const S1={'Elara':()=>rt('elfo','tunica','#b8552a',1),'Tavish':()=>rt('humano','armadura','#3a2a1e',2),'Torre de Ennor':()=>cut(170,40,400,250),'Grimório de Vael':()=>cut(0,470,420,262),'Os Seis':()=>cut(1090,650,340,212),'Vale Raso':()=>cut(1200,260,400,250)};
@@ -50,6 +49,26 @@ async def livro(b):
     await a.evaluate("showView('write'),0"); await a.wait_for_timeout(700); await a.evaluate('flushWrites()'); await a.wait_for_timeout(700)
     await c.ctx.set_offline(True); await a.wait_for_timeout(600); await a.evaluate("openChapter(P().chapters[3].id,true)"); await type_in(a, ' Escrevi este trecho no ônibus, sem sinal.', 1200); await foto(a, 'offline', 1000, 625, 700, (0, 175, 720, 450)); await c.ctx.set_offline(False)
     print(c.errs)
+async def novas(b):
+  """v51: editor com os três painéis, leitor, universo e perfil"""
+  ART = """async(x,y,w,h,W,H)=>{const im=new Image();im.src='img/arte-limpa.webp';await im.decode();const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,x,y,w,h,0,0,W,H);return c.toDataURL('image/webp',.86)}"""
+  async with Ctx(b) as c:
+    await fontes(c.ctx); a = await c.user('marina'); await new_project(a, 'book', 'A Era dos Selos')
+    cut = lambda *v: a.evaluate('(async()=>(' + ART + ')(' + ','.join(map(str, v)) + '))()')
+    castelo, vale, livros = await cut(90, 30, 480, 300, 900, 560), await cut(1180, 240, 440, 275, 900, 560), await cut(0, 470, 420, 262, 480, 300)
+    await a.evaluate("""(async([tx,castelo,vale,livros])=>{prof().nick='Marina Duarte';prof().bio='Escrevo fantasia sobre lugares que guardam segredos. Mestro às sextas.';prof().emoji='🪶';prof().color='#5b3a8c';prof().cov=castelo;savePrefs();
+      const h=tx.map(t=>'<p>'+t+'</p>').join('');for(let i=0;i<4;i++)await ACT.chAdd();
+      ['O primeiro selo','A torre sem portas','Fogo e cinzas','O nome proibido','Corvos no telhado'].forEach((t,i)=>{const k=P().chapters[i];k.title=t;k.words=812+i*340;S.cache[k.id]={html:h.repeat(3),notes:''};queueWrite('c_'+k.id,{kind:'chapter',pid:P().id,id:k.id,html:h.repeat(3),notes:''})});
+      const w=wNew('Vale dos Selos');w.synopsis='Seis selos mantêm a névoa do outro lado da serra. O primeiro acaba de se romper na Torre de Ennor.';w.cover=castelo;const e=(id,cat,name,desc,attrs,x={})=>w.codex.push({id,cat,name,desc,img:null,tags:'',attrs:attrs||[],...x});
+      e('e1','Personagem','Elara','Última guardiã do grimório. Ouve o que os selos dizem.',[['Papel na história','Protagonista']]);e('e2','Personagem','Tavish','Espadachim que deve a vida à família de Elara.',[['Papel na história','Aliado']]);e('t1','Cidade','Torre de Ennor','Uma torre sem portas. Só abre para quem sabe o nome dela.',[['Reino','Vale Raso']]);e('v1','Reino','Vale Raso','Vila entre o rio e a névoa. Ninguém sai depois do sino.',[],{img:vale});e('o1','Organização','Os Seis','Os que juraram manter os selos fechados.');e('m1','Sistema de magia','Nomear','Quem diz o nome certo comanda a coisa.',[['Custo','Uma lembrança']]);e('s1','Criatura','Serpe de Vael','Dorme enrolada nos degraus da torre.');e('r1','Raça','Povo da névoa','Nasceram do outro lado da serra e não fazem sombra.');e('h1','Acontecimento','O juramento dos Seis','Seis famílias fecham a passagem.',[['Data','Ano 41']]);e('h2','Acontecimento','A torre perde as portas','Ninguém sabe quem as levou.',[['Data','Ano 298']]);e('h3','Acontecimento','O primeiro selo se rompe','O sino toca três vezes.',[['Data','Ano 322']]);e('mp','Mapa','Vale Raso e a serra','',[],{img:vale,pins:[{x:30,y:52,id:'v1'},{x:66,y:38,id:'t1'}]});wSave(w);
+      const p=P();p.world=w.id;p.genre='Fantasia';p.author='Marina Duarte';p.synopsis='Quando o primeiro selo se rompe, uma aprendiz descobre que a torre só abre para quem sabe o nome dela.';p.pub={st:'completa',age:'12',tags:['selos']};S.chDirty=false;S.prefs.edR=1;await openChapter(p.chapters[0].id,true);saveProject.flush();await publishProject()})""", [TX, castelo, vale, livros])
+    await a.wait_for_timeout(1500); await a.set_viewport_size({'width': 1360, 'height': 850}); await a.evaluate("showView('write'),0"); await a.wait_for_selector('.hx-r'); await a.wait_for_function("$('#stSave').innerText.trim()==='Salvo'", timeout=20000); await foto(a, 'escrever', 1360, 850)
+    await a.evaluate("worldOpen(S.worlds[0].id),0"); await a.wait_for_selector('.wv'); await a.evaluate("wPublish(S.W),0"); await a.click('.dlg-f .btn.primary'); await a.wait_for_timeout(900); await foto(a, 'mundo', 1240, 775, 900)
+    l = await c.user('leo'); await l.evaluate("(async()=>{prof().nick='Leo';prof().emoji='🦊';savePrefs();await loadPubs();const b=S.pubs[0];S.env='books';await reactSet(b,{l:1,s:5});ACT.follow(fakeEl({o:b.owner,n:b.author}));rxSet({bg:'perg'});await renderReader(b.owner,b.id,0)})()"); await l.wait_for_selector('#rdBody p:nth-child(4)'); await l.set_viewport_size({'width': 1360, 'height': 850})
+    await l.evaluate("(async()=>{const p=[...document.querySelectorAll('#rdBody p')][2],q='algo antigo havia despertado';await cmPost(RD.p,'Aqui eu larguei tudo e fui até o fim.',{c:rxCh().id,q,n:0});rxSocial();ACT.rxCm()})()"); await foto(l, 'leitor', 1360, 850)
+    for i, (n, em) in enumerate((('Bia', '🐺'), ('Téo', '🎲'))):
+      u = await c.user('amigo%d' % i); await u.evaluate("([n,em])=>{prof().nick=n;prof().emoji=em;savePrefs();return loadPubs().then(async()=>{const b=S.pubs[0];await reactSet(b,{l:1,s:5-(n==='Bia')});ACT.follow(fakeEl({o:b.owner,n:b.author}))})}", [n, em]); await u.wait_for_timeout(500)
+    await a.evaluate("(async()=>{S._pubsAt=0;await renderProfile(S.uid)})()"); await foto(a, 'comunidade', 1240, 775, 900); print(c.errs)
 async def pular(p):
   await p.wait_for_timeout(3500)
   if await p.locator('.intro-skip').count(): await p.click('.intro-skip')
@@ -80,7 +99,7 @@ async def jogo(b):
 async def telas():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'], ) if CHROME else await p.chromium.launch()
-    for n, f in (('livro', livro), ('jogo', jogo)):
+    for n, f in (('livro', livro), ('novas', novas), ('jogo', jogo)):
       if not ONLY or n in ONLY: print(n); await f(b)
     await b.close()
 asyncio.run(telas())

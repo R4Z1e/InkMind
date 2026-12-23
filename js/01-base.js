@@ -275,17 +275,21 @@ function loadProjectFonts(){const s=P().settings;s.customFonts.forEach(c=>loadFo
 
 /* ============ UI básicos ============ */
 function toast(msg,kind){const t=document.createElement('div');t.className='toast '+(kind||'');t.textContent=msg;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),kind==='err'?5200:2800)}
+let dlgN=0;
 function modal({title,body,actions=[],wide=false,onMount}){
+ const from=document.activeElement;
  return new Promise(res=>{
-  const ov=document.createElement('div');ov.className='ov';
-  ov.innerHTML=`<div class="dlg ${wide?'wide':''}" role="dialog"><div class="dlg-h"><h3>${title}</h3><button class="x" aria-label="Fechar">×</button></div><div class="dlg-b">${body}</div><div class="dlg-f"></div></div>`;
-  const close=v=>{ov.remove();document.removeEventListener('keydown',kd);res(v)};
-  const kd=e=>{if(e.key==='Escape')close(undefined)};document.addEventListener('keydown',kd);
+  const ov=document.createElement('div'),id='dlgT'+(++dlgN);ov.className='ov';
+  ov.innerHTML=`<div class="dlg ${wide?'wide':''}" role="dialog" aria-modal="true" aria-labelledby="${id}" tabindex="-1"><div class="dlg-h"><h3 id="${id}">${title}</h3><button class="x" aria-label="Fechar">×</button></div><div class="dlg-b">${body}</div><div class="dlg-f"></div></div>`;
+  const top=()=>{const L=$$('.ov');return L[L.length-1]===ov};
+  const close=v=>{ov.remove();document.removeEventListener('keydown',kd);if(from&&from.isConnected&&from!==document.body&&!(innerWidth<=860&&from.matches('input,textarea,[contenteditable]')))try{from.focus({preventScroll:true})}catch{}res(v)};
+  /* Esc fecha só a janela de cima; Tab não sai dela */
+  const kd=e=>{if(!top())return;if(e.key==='Escape')return close(undefined);if(e.key!=='Tab')return;const F=$$('button,a[href],input,select,textarea,summary,[tabindex="0"]',ov).filter(x=>!x.disabled&&x.offsetParent!==null);if(!F.length)return;const a=document.activeElement,i=F.indexOf(a);if(!ov.contains(a)||(e.shiftKey&&i<=0)){e.preventDefault();(e.shiftKey?F[F.length-1]:F[0]).focus()}else if(!e.shiftKey&&i===F.length-1){e.preventDefault();F[0].focus()}};document.addEventListener('keydown',kd);
   $('.x',ov).onclick=()=>close(undefined);
   ov.addEventListener('mousedown',e=>{if(e.target===ov)close(undefined)});
   actions.forEach(a=>{const b=document.createElement('button');b.className='btn '+(a.cls||'');b.innerHTML=a.label;b.onclick=async()=>{const v=a.onClick?await a.onClick(ov):a.value;if(v===false)return;close(v)};$('.dlg-f',ov).appendChild(b)});
   document.body.appendChild(ov);onMount&&onMount(ov,close);
-  const f=$('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea',ov);if(f&&window.innerWidth>860)setTimeout(()=>{if(!ov.contains(document.activeElement))f.focus()},30);
+  const f=$('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea',ov);setTimeout(()=>{if(!ov.isConnected||ov.contains(document.activeElement))return;if(f&&window.innerWidth>860)f.focus();else $('.dlg',ov).focus({preventScroll:true})},30);
  });
 }
 const confirmDlg=(msg,ok='Excluir')=>modal({title:'Tem certeza?',body:`<p>${msg}</p>`,actions:[{label:'Cancelar',value:false},{label:ok,cls:'primary',value:true}]});
@@ -299,3 +303,7 @@ function applyTheme(){
 /* ============ ações (delegação) ============ */
 const ACT={};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f){e.preventDefault();e.stopPropagation();f(el,e)}});
+/* cartões e linhas que funcionam como botão também respondem a Enter e Espaço */
+document.addEventListener('keydown',e=>{if((e.key!=='Enter'&&e.key!==' ')||!e.target.matches||!e.target.matches('[role=button][data-act],[data-act][tabindex]:not(button):not(a):not(input):not(select)'))return;e.preventDefault();e.target.click()});
+/* partes que só carregam quando são usadas (js/50-carregar.js); onLazy = o que precisa rodar depois que elas chegam */
+const LAZY_CB={};const onLazy=(g,f)=>(LAZY_CB[g]=LAZY_CB[g]||[]).push(f);

@@ -62,12 +62,12 @@ function offDone(moved,nNew,nCopy){$('#offDone')&&$('#offDone').remove();const f
 /* faixa no rascunho escrito sem internet */
 function offBar(){$('#offBar')&&$('#offBar').remove();const p=P(),m=p&&S.cid&&(p.chapters||[]).find(c=>c.id===S.cid);if(!m||!m.off)return;const k=$('#kicker');if(!k)return;
  const orig=m.off.from&&p.chapters.find(c=>c.id===m.off.from);
- k.insertAdjacentHTML('beforebegin',`<div class="off-bar" id="offBar">📴 <span>${orig?`Escrito sem internet a partir de <b>“${esc(orig.title)}”</b> em ${offWhen(m.off.t)}.`:`Criado sem internet em ${offWhen(m.off.t)}.`}</span>${orig?`<button class="btn sm primary" id="offRep">Substituir o capítulo original por este texto</button><button class="btn sm" id="offOrig">Abrir original</button>`:''}<button class="btn sm ghost" id="offKeep" title="Esconder este aviso">Manter como rascunho</button></div>`);
+ k.insertAdjacentHTML('beforebegin',`<div class="off-bar" id="offBar">📴 <span>${orig?`${m.off.k==='sync'?'Versão de outro aparelho de':'Escrito sem internet a partir de'} <b>“${esc(orig.title)}”</b> em ${offWhen(m.off.t)}.`:`Criado sem internet em ${offWhen(m.off.t)}.`}</span>${orig?`<button class="btn sm primary" id="offRep">Substituir o capítulo original por este texto</button><button class="btn sm" id="offOrig">Abrir original</button>`:''}<button class="btn sm ghost" id="offKeep" title="Esconder este aviso">Manter como rascunho</button></div>`);
  const keep=$('#offKeep');if(keep)keep.onclick=()=>{delete m.off;saveProject();offBar()};
  const oo=$('#offOrig');if(oo)oo.onclick=()=>openChapter(orig.id);
- const rp=$('#offRep');if(rp)rp.onclick=async()=>{if(!await confirmDlg(`Trocar o texto de “${orig.title}” pelo texto escrito sem internet? O rascunho some depois.`,'Substituir'))return;
+ const rp=$('#offRep');if(rp)rp.onclick=async()=>{if(!await confirmDlg(`Trocar o texto de “${orig.title}” pelo texto deste rascunho? O rascunho some depois.`,'Substituir'))return;
   await flushChapter();const d=await getChapter(S.cid),draftId=S.cid;S.cache[orig.id]={html:d.html,notes:d.notes};queueWrite('c_'+orig.id,{kind:'chapter',pid:p.id,id:orig.id,html:d.html,notes:d.notes,updatedAt:Date.now()});
-  orig.words=m.words;detach(draftId);p.chapters=p.chapters.filter(c=>c.id!==draftId);delete S.cache[draftId];queueWrite('c_'+draftId,null);saveProject();S.chDirty=false;await openChapter(orig.id,true);toast('Capítulo atualizado com o texto escrito sem internet.')}}
+  orig.words=m.words;detach(draftId);p.chapters=p.chapters.filter(c=>c.id!==draftId);delete S.cache[draftId];queueWrite('c_'+draftId,null);saveProject();S.chDirty=false;await openChapter(orig.id,true);toast('Capítulo atualizado com o texto do rascunho.')}}
 {const _uk=updateKicker;updateKicker=function(...a){const r=_uk.apply(this,a);try{offBar()}catch(e){console.warn(e)}return r}}
 /* deixa os capítulos do projeto aberto disponíveis sem internet (1× por dia, só projetos da conta) */
 {const _op=openProject;openProject=async function(...a){const r=await _op.apply(this,a);try{offUi();offPrefetch()}catch{}return r}}

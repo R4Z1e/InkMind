@@ -1,0 +1,12 @@
+/* ============ v51: celular e tablet ============
+   Celular: ferramentas do texto embaixo, perto do polegar; com o teclado aberto, sobra só o texto e a barra de formatar.
+   Botão + para criar. Leitor com os controles embaixo. Janelas sobem de baixo. O resto é CSS (fim de inkmind.css). */
+const vv=window.visualViewport;let vvMax=0;
+function vvFit(){const ed=document.activeElement,typing=isPhone()&&ed&&ed.matches&&ed.matches('#page,#chtitle,#notesTa,textarea,input:not([type=checkbox]):not([type=radio])'),h=vv?vv.height:innerHeight;if(!typing)vvMax=Math.max(h,innerHeight);const kb=typing&&vvMax-h>140;document.body.classList.toggle('kb',!!kb&&ed.matches('#page,#chtitle'));
+ const r=document.documentElement.style;if(kb&&vv){r.setProperty('--vvh',Math.round(h)+'px');if(vv.offsetTop>0)scrollTo(0,0)}else r.removeProperty('--vvh')}
+if(vv){vv.addEventListener('resize',vvFit);vv.addEventListener('scroll',vvFit)}document.addEventListener('focusin',()=>setTimeout(vvFit,60));document.addEventListener('focusout',()=>setTimeout(vvFit,60));addEventListener('orientationchange',()=>{vvMax=0;setTimeout(vvFit,300)});
+/* botão de criar */
+{const _e=envHead;envHead=function(k){const h=_e.apply(this,arguments);return VISITOR()||!['studio','library','worlds','books'].includes(k)?h:h+`<button class="fab" data-act="fabNew" aria-label="Criar">${I('plus')}</button>`}}
+ACT.fabNew=el=>ikMenu(el,[{i:I('pen'),t:'Novo livro',d:'Romance, conto, poesia ou manual',run:()=>ACT.newProject(fakeEl({type:'book'}))},{i:I('dice'),t:'Nova campanha',d:'Mundo, fichas, mapas e mesa',run:()=>ACT.campNew()},{i:I('globe'),t:'Novo universo',d:'Para usar em livros e campanhas',run:()=>ACT.wCreate()},...(envCloud()?[{i:I('toc'),t:'Nova lista de leitura',d:'Livros por tema',run:()=>ACT.lsNew()}]:[])],{title:'Criar',sheet:isPhone()});
+/* painéis do editor: deslizar para o lado fecha */
+{let x0=null,y0=0,box=null;addEventListener('touchstart',e=>{const t=e.touches[0];box=isPhone()&&e.target.closest?e.target.closest('.side.open,.notes.open,.rx-s'):null;x0=box?t.clientX:null;y0=t.clientY},{passive:true});addEventListener('touchend',e=>{if(x0==null||!box)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=Math.abs(t.clientY-y0);x0=null;if(Math.abs(dx)<70||dy>60)return;const left=box.matches('.side,#rxS');if(left?dx>0:dx<0)return;if(box.matches('.side'))ACT.side();else if(box.matches('.notes'))ACT.notes();else ACT.rxClose()},{passive:true})}

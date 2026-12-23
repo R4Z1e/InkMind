@@ -39,7 +39,7 @@ RENDER.write=async()=>{
  const p=P(),rpg=p.type==='rpg';
  $('#view').innerHTML=`<div class="edw">${edBar()}<div class="write" id="edWr">
   <aside class="side" id="side">
-   <div class="side-h"><b>Estrutura</b><span class="sp"></span><button class="btn sm" data-act="fAdd" title="Nova pasta">${I('folder')}</button><button class="btn sm primary" data-act="chAdd">${I('plus')}${rpg?'Seção':'Capítulo'}</button><button class="btn sm ghost show-m" data-act="side">×</button></div>
+   <div class="side-h"><b>Estrutura</b><span class="sp"></span><button class="btn sm" data-act="fAdd" title="Nova pasta" aria-label="Nova pasta">${I('folder')}</button><button class="btn sm primary" data-act="chAdd">${I('plus')}${rpg?'Seção':'Capítulo'}</button><button class="btn sm ghost show-m" data-act="side" aria-label="Fechar">×</button></div>
    <div class="tree" id="tree"></div>
    <div class="side-f" id="sidef"></div>
   </aside>
@@ -117,7 +117,7 @@ function renderChList(){
  const total=bookOrder().reduce((a,o)=>a+((cm(o.id)||{}).words||0),0),g=p.settings.goal||0;
  $('#sidef').innerHTML=`<div class="row"><span><b style="color:var(--ink)">${fmtN(total)}</b> palavras no livro</span></div>
   ${g?`<div class="bar"><i style="width:${clamp(total/g*100,0,100)}%"></i></div>`:''}
-  <div class="goal">Meta: <input type="number" id="goalIn" min="0" step="1000" value="${g}"> <span>${g?Math.round(total/g*100)+'%':''}</span></div>`;
+  <div class="goal">Meta: <input type="number" id="goalIn" aria-label="Meta de palavras" min="0" step="1000" value="${g}"> <span>${g?Math.round(total/g*100)+'%':''}</span></div>`;
  $('#goalIn').onchange=e=>{p.settings.goal=Math.max(0,+e.target.value||0);saveProject();renderChList()};
 }
 function bindTreeDnD(){

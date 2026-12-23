@@ -591,9 +591,11 @@ async def t_apresentacao(b):
   async with Ctx(b) as c:
     pg = await c.page('novo', init=FB.replace('window.INK_NOLP=1;', '')); await pg.wait_for_selector('#lp h1')
     check(await pg.evaluate("[...document.querySelectorAll('#lp img:not(.lp-dlg img)')].every(i=>i.alt)"), 'página de apresentação aparece para quem é novo')
-    check(await pg.locator('.lp-grid .lp-shot img').count() == 12 and await pg.locator('.lp-ft [aria-label=R4Z1]').count() == 1, '12 funções com imagem e assinatura R4Z1')
+    check(await pg.locator('#lp .lp-shot img').count() >= 13 and await pg.locator('.lp-ft [aria-label=R4Z1]').count() == 1, 'funções com imagem e assinatura R4Z1')
     await pg.wait_for_function("+(document.querySelector('#lpPena .pena')||{dataset:{}}).dataset.t>5200", timeout=20000)
     check(await pg.evaluate("(()=>{const c=document.querySelector('#lpPena .pena'),x=c.getContext('2d'),a=(l,t,w,h)=>{const d=x.getImageData(l-560,t-165,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>120)n++;return n/(w*h)};return [a(640,410,24,90),a(815,470,20,36),a(1046,430,18,70)].every(v=>v>.6)})()"), 'a pena escreveu o nome inteiro')
+    check('Escreva. Publique. Jogue.' in ' '.join((await pg.inner_text('#lp h1')).split()), 'mensagem principal')
+    a0 = await pg.inner_text('.dm-wo'); await pg.click('.dm-bk button:not(.on) >> nth=0'); check(await pg.inner_text('.dm-wo') != a0, 'demonstração do livro para a mesa responde ao toque')
     await pg.click('[data-big=layout]'); check(await pg.evaluate('lpD.open'), 'imagem amplia ao toque'); await pg.click('.lp-dlg img'); check(not await pg.evaluate('lpD.open'), 'e fecha')
     await pg.wait_for_selector('#inkLogin', state='attached', timeout=20000)
     await pg.fill('#lpC', '???'); await pg.click('#lpF button'); check('Não reconheci' in await pg.inner_text('#lpEr'), 'código inválido avisa')
@@ -773,9 +775,53 @@ async def t_visual(b):
     await pg.click('[data-act=tMore]'); await pg.wait_for_timeout(300); await pg.click('text=Ver como jogador'); await pg.wait_for_timeout(500); check(await pg.evaluate('T.mode') == 'player', 'menu ⋯ troca para jogador')
     c.no_errors()
 
+async def t_livro_mesa(b):
+  async with Ctx(b) as c:
+    m = await c.user('ponte'); await new_project(m, 'book', 'O Sal'); await m.evaluate("()=>{const e=(id,cat,name,x)=>P().codex.push({id,cat,name,img:null,tags:'',attrs:[],desc:'Sobre '+name,...x});e('e1','Personagem','Elara');e('e2','Raça','Filhos do sal');e('e3','Criatura','Serpe');e('e4','Sistema de magia','Marés');e('e5','Reino','Costa');e('e6','Personagem','Traidor',{priv:1});saveProject.flush()}"); await m.wait_for_timeout(500)
+    check(await m.evaluate("!!lazyOk.rpg") is False and await m.evaluate("!document.querySelector('script[src*=\"09-combate\"]')"), 'escrever um livro não carrega as ferramentas da mesa')
+    await m.evaluate("ACT.campFrom(fakeEl({})),0"); await m.click('.dlg-f .btn.primary:has-text("Continuar")'); await m.wait_for_selector('#cfN'); await m.wait_for_selector('#cfG [data-wg]')
+    ks = await m.evaluate("[...$$('#cfG [data-wg]')].map(i=>i.dataset.wg).join()"); check(ks == 'race,npc,foe,magic', f'a criação oferece o que o universo tem ({ks})')
+    await m.fill('#cfN', 'Marés Altas'); await m.click('.dlg-f .btn.primary'); await m.wait_for_function("S.projects.some(p=>p.title==='Marés Altas')", timeout=20000); await m.wait_for_timeout(2500)
+    if not await m.evaluate("!!T.gid"): await m.evaluate("openTable(S.projects.find(p=>p.title==='Marés Altas').id,{from:S.projects.find(p=>p.title==='Marés Altas').id}),0"); await m.wait_for_function("T.game&&T.game.template", timeout=15000); await m.wait_for_timeout(800)
+    st = await m.evaluate("[(T.game.chars||[]).filter(x=>x.wid).map(x=>x.name).sort().join(),(T.game.skills||[]).some(x=>x.name==='Marés'),JSON.stringify(T.game.template).includes('Filhos do sal'),JSON.stringify(T.game).includes('Traidor')]")
+    check(st == ['Elara,Serpe', True, True, False], f'raças, NPCs, criaturas e magia chegam à mesa; segredos não ({st})')
+    w = await m.evaluate("[S.projects.find(p=>p.title==='O Sal').world,S.projects.find(p=>p.title==='Marés Altas').world,S.projects.find(p=>p.title==='Marés Altas').codex.length]"); check(w[0] and w[0] == w[1] and w[2] == 0, 'livro e campanha apontam para o mesmo universo, sem cópia de fichas')
+    n = await m.evaluate("wgBuild(S.worlds[0],['race','npc','foe','magic'],T.game).then(o=>o.n)"); check(n == 0, 'levar de novo não duplica')
+    await m.evaluate("S._mrt=T.mtab;T.mtab='rules';renderTab()"); await m.wait_for_timeout(300); a = await m.evaluate("[...$$('#tMain .tpad>.card')].filter(x=>x.offsetWidth).map(x=>(x.querySelector('h3')||{}).textContent||'').join('|')"); check('Backup' not in a, 'regras sem misturar outras seções')
+    await m.evaluate("T.mtab='camp';renderTab()"); await m.wait_for_timeout(300); check('Backup da campanha' in await m.inner_text('#tMain'), 'aba Campanha continua com o backup'); await m.evaluate("T.mtab='mods';renderTab()"); await m.wait_for_timeout(300); check('Mecânicas da mesa' in await m.inner_text('#tMain'), 'aba Mecânicas continua')
+    c.no_errors()
+
+async def t_dois_aparelhos(b):
+  async with Ctx(b) as c:
+    a = await c.user('dupla'); await new_project(a, 'book', 'Dois'); await type_in(a, 'Base comum.', 2500); await a.evaluate('flushWrites()'); await a.wait_for_timeout(700); cid, pid = await a.evaluate('[S.cid,P().id]')
+    z = await c.user('dupla'); await z.evaluate(f"openProject('{pid}'),0"); await z.wait_for_selector('#page[contenteditable=true]'); await z.wait_for_timeout(600)
+    await type_in(z, ' Escrito no celular.', 1800); await z.evaluate('flushWrites()'); await z.wait_for_timeout(800)
+    await a.evaluate("()=>{for(const k in SY.at)SY.at[k]=0}"); await type_in(a, ' Escrito no notebook.', 2500); await a.evaluate('flushWrites()'); await a.wait_for_timeout(1500)
+    dr = await a.evaluate("P().drafts.map(id=>P().chapters.find(c=>c.id===id)).map(c=>[c.title,c.id])"); check(len(dr) == 1 and 'outro aparelho' in dr[0][0], f'conflito vira rascunho ({dr})')
+    t = await a.evaluate(f"Promise.all([_offGet('c_{cid}'),_offGet('c_{dr[0][1]}')]).then(x=>x.map(d=>d.html))"); check('notebook' in t[0] and 'celular' in t[1], 'as duas versões estão guardadas')
+    r = await a.evaluate("merge3({a:1,L:[{id:1,t:'x'},{id:2,t:'y'}]},{a:2,L:[{id:1,t:'novo'},{id:2,t:'y'},{id:3,t:'z'}]},{a:1,b:5,L:[{id:1,t:'x'}]})"); check(r == {'a': 2, 'b': 5, 'L': [{'id': 1, 't': 'novo'}, {'id': 3, 't': 'z'}]}, f'junção mantém o que cada um mudou ({r})')
+    await z.close(); await a.evaluate(f"openChapter('{cid}'),0"); await a.wait_for_timeout(700)
+    await a.evaluate("window.MOCK_FAIL='c_'"); await type_in(a, ' Frase que não foi salva.', 1600); has = await a.evaluate("rcAll().length"); check(has == 1, 'cópia do texto fica no aparelho enquanto não salva')
+    await a.reload(wait_until='domcontentloaded'); await a.wait_for_selector('.home', timeout=20000); await a.wait_for_selector('#rcHome', timeout=10000); await a.click('#rcHome .btn'); await a.wait_for_selector('#rcY'); await a.click('#rcY'); await a.wait_for_timeout(1800)
+    check('não foi salva' in await a.inner_text('#page') and await a.locator('#rcBar').count() == 0, 'texto recuperado depois de fechar'); await a.evaluate('flushWrites()'); await a.wait_for_timeout(2500); check('não foi salva' in await a.evaluate(f"_offGet('c_{cid}').then(d=>d.html)") and await a.evaluate('rcAll().length') == 0, 'e salvo na nuvem; a cópia local some')
+    ls = await a.evaluate("Promise.all(['invites','cinv'].map(k=>S.db.collection(k).get().then(()=>'listou',()=>'negado')))"); check(ls == ['negado', 'negado'], f'ninguém lista convites ({ls})')
+    c.no_errors()
+
+async def t_acesso(b):
+  async with Ctx(b) as c:
+    m = await c.user('teclado', vp={'width': 375, 'height': 740}); await new_project(m, 'book', 'Toque'); await type_in(m, 'Olá.', 1500)
+    bx = await m.evaluate("(()=>{const r=tb.getBoundingClientRect();return[r.top>innerHeight*.6,document.documentElement.scrollWidth<=innerWidth]})()"); check(bx == [True, True], f'ferramentas do texto ficam embaixo no celular ({bx})')
+    await m.evaluate('ACT.home(),0'); await m.wait_for_selector('.fab'); await m.click('.fab'); await m.wait_for_timeout(300); check('Novo universo' in await m.inner_text('body'), 'botão + abre o que dá para criar'); await m.keyboard.press('Escape'); await m.wait_for_timeout(200)
+    await m.evaluate("()=>{const x=$('.fab');x.focus();modal({title:'Teste',body:'<input id=q1>',actions:[{label:'Fechar'}]})}"); await m.wait_for_timeout(200)
+    for _ in range(6): await m.keyboard.press('Tab')
+    check(await m.evaluate("!!document.activeElement.closest('[aria-modal=true]')"), 'o foco não sai da janela'); await m.keyboard.press('Escape'); await m.wait_for_timeout(300); check(await m.evaluate("document.activeElement.classList.contains('fab')"), 'e volta para onde estava')
+    await m.evaluate("()=>{$('.book[data-act=open],.cont [data-act],[role=button][data-act=open]').focus()}"); await m.keyboard.press('Enter'); await m.wait_for_selector('#page', timeout=15000); check(True, 'Enter abre um livro')
+    un = await m.evaluate("[...document.querySelectorAll('button')].filter(b=>b.offsetWidth&&!(b.innerText.trim()||b.getAttribute('aria-label')||b.title)).map(b=>b.outerHTML.slice(0,80))"); check(not un, f'todo botão tem nome ({un[:3]})')
+    c.no_errors()
+
 TESTS = [('modo_local', t_modo_local), ('conta_nuvem', t_conta_nuvem), ('economia', t_economia), ('mesa_visitante', t_mesa_visitante),
          ('combate', t_combate), ('mapa_secreto', t_mapa_secreto), ('coautoria', t_coautoria), ('moderacao_conta', t_moderacao_conta),
-         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo), ('apresentacao', t_apresentacao), ('visual', t_visual), ('leitor', t_leitor), ('estudio', t_estudio), ('mundos', t_mundos), ('comunidade', t_comunidade), ('campanhas', t_campanhas), ('ambientes', t_ambientes), ('vitrine', t_vitrine)]
+         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo), ('apresentacao', t_apresentacao), ('visual', t_visual), ('leitor', t_leitor), ('estudio', t_estudio), ('mundos', t_mundos), ('comunidade', t_comunidade), ('campanhas', t_campanhas), ('ambientes', t_ambientes), ('vitrine', t_vitrine), ('livro_mesa', t_livro_mesa), ('dois_aparelhos', t_dois_aparelhos), ('acesso', t_acesso)]
 
 async def main():
   only = sys.argv[1:]; fails = []

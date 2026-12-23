@@ -16,7 +16,7 @@ const groupOf=v=>{const g=SUBG.find(x=>x.v.includes(v));return g?g.g:v};
 function mobileMain(p=P()){return p.type==='rpg'?['write','codex','table','publish']:['write','board','codex','publish']}
 function railNav(){
  const p=P(),rpg=p.type==='rpg',mm=mobileMain(p);
- const btn=k=>`<button data-act="view" data-v="${k}" class="${mm.includes(k)?'':'ik-rx'}">${I(VIEWS[k][1])}<span>${VIEWS[k][0]}</span></button>`;
+ const btn=k=>`<button data-act="view" data-v="${k}" aria-label="${VIEWS[k][0]}" title="${VIEWS[k][0]}" class="${mm.includes(k)?'':'ik-rx'}">${I(VIEWS[k][1])}<span>${VIEWS[k][0]}</span></button>`;
  return `<button class="show-m ik-homeb" data-act="home" title="Voltar para o Estúdio">${I('studio')}<span>Estúdio</span></button>`+RAIL_GROUPS.map(([g,vs])=>(g?`<div class="rsep">${g}</div>`:'')+vs.map(btn).join('')).join('')+
   (rpg?`<div class="rsep">Jogo</div><button data-act="openTableP" class="${mm.includes('table')?'':'ik-rx'}">${I('table')}<span>Mesa de jogo</span></button>`:'')+
   `<button class="show-m ik-more" data-act="moreM">${I('more')}<span>Mais</span></button>`;
@@ -123,7 +123,7 @@ renderSubtabs=function(){
  $('#tSub').innerHTML=`<div class="mtg" role="group" aria-label="Seções do mestre">${MTG.map(([g])=>`<button data-act="tGrp" data-g="${g}" class="${g===G[0]?'on':''}" aria-pressed="${g===G[0]}">${g}</button>`).join('')}</div><div class="mtt">${[...G[1].filter(k=>MT[k]),...tail].map(b).join('')}</div>`;
  const on=$('#tSub .on');if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest',inline:'nearest'})}catch{}
 };
-const _mrRules15=MR.rules;
+let _mrRules15=()=>{};
 function mrPart(part){
  _mrRules15();const pad=$('#tMain .tpad');if(!pad)return;
  $$(':scope>.card',pad).forEach(c=>{const h=(c.querySelector('h3')||{}).textContent||'';const k=/Mecânicas da mesa/.test(h)?'mods':/Aventura pronta|Backup da campanha/.test(h)?'camp':'rules';c.style.display=k===part?'':'none'});
@@ -131,7 +131,7 @@ function mrPart(part){
  if(part==='mods'){h2.textContent='Mecânicas da mesa';p.textContent='Ligue só os sistemas que combinam com o seu jogo — dá para mudar a qualquer momento, inclusive no meio da campanha.'}
  if(part==='camp'){h2.textContent='Campanha';p.textContent='Comece com uma aventura pronta e guarde cópias de segurança de tudo.'}
 }
-MR.rules=()=>mrPart(['mods','camp'].includes(T.mtab)?T.mtab:'rules');
+onLazy('rpg',()=>{_mrRules15=MR.rules;MR.rules=()=>mrPart(['mods','camp'].includes(T.mtab)?T.mtab:'rules')});
 MR.mods=()=>mrPart('mods');MR.camp=()=>mrPart('camp');
 
 /* ---------- ferramentas do mestre por seção ---------- */
@@ -144,6 +144,7 @@ const GM_GROUPS=()=>[
 ACT.gmTools=async()=>{
  const v=await modal({title:'🧰 Ferramentas do mestre',body:GM_GROUPS().map(([g,xs])=>`<div class="ik-gh">${g}</div><div class="gm-grid">${xs.map(([k,i,l])=>`<button class="gm-t" data-k="${k}"><span>${i}</span>${l}</button>`).join('')}</div>`).join('')+`<p class="small muted" style="margin:12px 0 0">Dica: <b>Ctrl+K</b> acha qualquer ferramenta pelo nome.</p>`,onMount:(ov,close)=>$$('[data-k]',ov).forEach(b=>b.onclick=()=>close(b.dataset.k)),actions:[{label:'Fechar'}]});
  if(v&&ACT[v])ACT[v](fakeEl())};
+{const gm=ACT.gmTools;onLazy('rpg',()=>{ACT.gmTools=gm})}
 
 /* ---------- busca de ferramentas (Ctrl+K) ---------- */
 function ikCtx(){return $('.tbl')&&T.gid?'table':S.P?'project':'home'}

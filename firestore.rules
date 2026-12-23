@@ -75,7 +75,7 @@ service cloud.firestore {
 
     // Convites: o código leva até a mesa; só o mestre cria ou apaga
     match /invites/{code} {
-      allow read: if signedIn();
+      allow get: if signedIn();   // abrir com o código; ninguém lista os convites dos outros
       allow create, update: if fullUser() && masterOf(request.resource.data.gid);
       allow delete: if signedIn() && masterOf(resource.data.gid);
     }
@@ -155,7 +155,7 @@ service cloud.firestore {
     }
     // Convites para projetos compartilhados: o código leva ao projeto; só o dono cria ou apaga
     match /cinv/{code} {
-      allow read: if fullUser();
+      allow get: if fullUser();
       allow create, update: if fullUser() && colDoc(request.resource.data.pid).owner == me();
       allow delete: if fullUser() && colDoc(resource.data.pid).owner == me();
     }
@@ -213,7 +213,8 @@ service cloud.firestore {
 
     // Imagens enviadas: leitura pública (endereços impossíveis de adivinhar); só o dono cria/apaga
     match /blobs/{id} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if signedIn() && resource.data.owner == me();
       allow create: if fullUser() && request.resource.data.owner == me() && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
       allow update, delete: if signedIn() && resource.data.owner == me();
     }

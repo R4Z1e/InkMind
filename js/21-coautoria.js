@@ -232,5 +232,5 @@ function impAskFile(){modal({title:'🚀 Importar do Claude',body:'<p style="mar
   if(!S._impParam&&!IN_CLAUDE()){S._impParam=1;const ip=impParam();if(ip==='claude')setTimeout(impReceive,400);else if(ip==='arquivo')setTimeout(impAskFile,400)}
  }catch(e){console.warn(e)}return r}}
 {const _rn=railNav;railNav=function(){let h=_rn.apply(this,arguments);if(!S.P)return h;const c=S.colP[S.P.id];
- const btn=`<button data-act="colShare" class="ik-rx">${I('users')}<span>${c?'Compartilhado':'Compartilhar'}</span></button>`;
+ const btn=`<button data-act="colShare" aria-label="Compartilhar" title="Compartilhar" class="ik-rx">${I('users')}<span>${c?'Compartilhado':'Compartilhar'}</span></button>`;
  return h.replace('<button class="show-m ik-more"',btn+'<button class="show-m ik-more"')}}

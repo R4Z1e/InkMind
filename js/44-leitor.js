@@ -20,9 +20,8 @@ renderReader=async function(owner,pid,idx){
  const x=libGet(owner,pid);Object.assign(RD,{owner,pid,book,idx:idx||0,q:null,words:0,at:x&&x.p&&x.i===(idx||0)?{f:x.p}:null,p:pubFind(owner,pid)||{...book,owner,id:pid}});
  const s=book.settings||{};[s.bodyFont,s.headFont].forEach(f=>f&&loadFont(f));const cf=rxCfg(),wide=!isPhone()&&innerWidth>=1100;
  const ib=(a,i,l,x='')=>`<button class="rx-b" data-act="${a}" title="${l}" aria-label="${l}" ${x}>${I(i)}</button>`;
- $('#app').innerHTML=`<div class="reader rx ${cf.toc&&wide?'rx-toc':''}" id="rx"><header class="rx-h">${ib('envBack','back','Voltar')}${ib('rxToc','toc','Sumário','id="rxTb"')}
-   <div class="rx-t"><b>${esc(book.title)}</b><small id="rxWh"></small></div>
-   ${ib('rxMark','mark','Marcar esta página','id="rxMk"')}<button class="rx-b rx-aa" data-act="rxLook" id="rxAa" title="Aparência da leitura" aria-label="Aparência da leitura" aria-expanded="false">Aa</button>${ib('rxCm','chat','Comentários do capítulo','id="rxCb"')}${ib('rxMore','more','Mais opções')}</header>
+ $('#app').innerHTML=`<div class="reader rx ${cf.toc&&wide?'rx-toc':''}" id="rx"><header class="rx-h">${ib('envBack','back','Voltar')}<div class="rx-t"><b>${esc(book.title)}</b><small id="rxWh"></small></div>
+   <nav class="rx-bt" aria-label="Leitura">${ib('rxToc','toc','Sumário','id="rxTb"')}${ib('rxMark','mark','Marcar esta página','id="rxMk"')}<button class="rx-b rx-aa" data-act="rxLook" id="rxAa" title="Aparência da leitura" aria-label="Aparência da leitura" aria-expanded="false">Aa</button>${ib('rxCm','chat','Comentários do capítulo','id="rxCb"')}${ib('rxMore','more','Mais opções')}</nav></header>
   <i class="rx-pb" aria-hidden="true"><i id="rxPb"></i></i>
   <div class="rx-g"><aside class="rx-s" id="rxS" aria-label="Sumário"></aside>
    <div class="rd-scroll" id="rdScroll" tabindex="-1"><article class="paper rd-paper" id="rdPaper"><div class="ch-kicker" id="rdK"></div><h1 class="rd-title" id="rdT"></h1><div class="prose" id="rdBody"></div>

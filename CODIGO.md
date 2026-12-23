@@ -59,6 +59,10 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `js/47-mundos.js` | Universos: página, fichas, mapas com marcadores, ligação com projetos (`cxAll`, `worldOf`), compartilhar, tornar público |
 | `js/48-comunidade.js` | Perfil público, seguidores, conquistas, listas de leitura, links de compartilhar e grupos |
 | `js/49-rpg.js` | Área de RPG: explorar, minhas campanhas, criar e configurar campanha, personagens por mesa |
+| `js/50-carregar.js` | Carregamento sob demanda: grupos `rpg` e `livro` (`need`, `onLazy`). **Arquivo novo só de mesa entra em `LAZY.rpg`, não no index.html** |
+| `js/51-sincronia.js` | Dois aparelhos (junção em 3 vias, rascunho em conflito) e recuperação de texto não salvo |
+| `js/52-do-livro-a-mesa.js` | Campanha a partir do livro/universo: raças, NPCs, criaturas, magia e mapas para a mesa |
+| `js/53-celular.js` | Teclado, botão +, gestos; o CSS de celular e tablet está no fim de `css/inkmind.css` |
 | `js/lib/spell-worker.js` | Leitor dos dicionários (Web Worker), gerado de `tools/spell-worker-src.js` |
 | `dict/` | Dicionários baixáveis (`*.trie.gz`) e suas licenças (`dict/LEIA-ME.md`) |
 | `js/99-inicio.js` | Inicialização (sempre por último) |
