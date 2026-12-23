@@ -27,7 +27,7 @@ ACT.joinByCode=async()=>{if(S.backend!=='cloud'||!S.uid){openTable('x');return}
  const t=await ask('Entrar numa mesa','Cole o link ou o código que o mestre mandou');if(!t)return;const gid=parseMesa(t);
  if(!gid){toast('Não reconheci esse link ou código.','err');return}
  goMesa(gid,false)};
-{const _lm=loadMesas;loadMesas=async function(...a){const r=await _lm.apply(this,a);const vh=document.querySelector('#mesas .vh');if(vh&&!vh.querySelector('[data-act=joinByCode]'))vh.insertAdjacentHTML('beforeend','<button class="btn" data-act="joinByCode">🎲 Entrar numa mesa</button>');return r}}
+{const _lm=loadMesas;loadMesas=async function(...a){const r=await _lm.apply(this,a);const vh=document.querySelector('#mesas .vh');if(vh&&!vh.querySelector('[data-act=joinByCode]'))vh.insertAdjacentHTML('beforeend','<button class="btn" data-act="joinByCode">Entrar numa mesa</button>');return r}}
 {const _rh2=renderHome;renderHome=function(...a){const r=_rh2.apply(this,a);
  if(!S._mesaParam){S._mesaParam=1;const g=parseMesa(location.search);if(g){try{history.replaceState(null,'',location.pathname)}catch{}setTimeout(()=>goMesa(g,true),300)}}
  return r}}
@@ -79,7 +79,7 @@ function aclInit(){if(!ACL()||!T.gid||!T.game||T._aclGid===T.gid)return;T._aclGi
  updInvBtn()}
 function updInvBtn(){const b=$('.tbl-h [data-act=tInvite]');if(!b||!T.game)return;
  if(!ACL()){return}
- if(isMaster()){const n=(T.joinReqs||[]).length;b.innerHTML=`👥<span class="hide-m"> Jogadores</span>${n?`<span class="ik-badge">${n}</span>`:''}`;b.title='Jogadores, convite e tipo de mesa';b.style.display=''}
+ if(isMaster()){const n=(T.joinReqs||[]).length;b.innerHTML=`${I('users')}<span class="hide-m"> Jogadores</span>${n?`<span class="ik-badge">${n}</span>`:''}`;b.title='Jogadores, convite e tipo de mesa';b.style.display=''}
  else b.style.display=gAccess()==='private'?'none':''}
 {const _otd=onTableData;onTableData=function(kind){if(kind==='game'&&T.game){if(T.secret)Object.assign(T.game,T.secret);secretInit();aclInit();updInvBtn()}return _otd.apply(this,arguments)}}
 
@@ -185,7 +185,7 @@ function visitorBlock(what){toast('Visitantes só jogam em mesas abertas. Crie u
 {const _op=openProject;openProject=async function(...a){if(VISITOR())return visitorBlock('escrever');return _op.apply(this,a)}}
 {const _rh3=renderHome;renderHome=function(...a){const r=_rh3.apply(this,a);if(!VISITOR())return r;
  const home=document.querySelector('.home');if(!home)return r;home.classList.add('visitor');
- home.querySelectorAll('.shelf,.newbook,[data-act=newProject],[data-act=importBackup],[data-act=hf],[data-act=hfNew],.chip,#inkLocal').forEach(e=>e.style.display='none');
+ home.querySelectorAll('.shelf,.start2,.newbook,[data-act=newProject],[data-act=importBackup],[data-act=hf],[data-act=hfNew],.chip,#inkLocal').forEach(e=>e.style.display='none');
  const hero=home.querySelector('.hero');if(hero){const h=hero.querySelector('h1'),p=hero.querySelector('p');if(h)h.textContent='Olá, '+((S.me&&S.me.name)||'visitante')+'!';if(p)p.textContent='Você está como visitante: entre em mesas abertas, crie seu personagem e jogue.';
   if(!$('#visCard')){const anchor=home.querySelector('.learn-cta')||hero;anchor.insertAdjacentHTML(anchor===hero?'afterend':'beforebegin',`<div class="card vis-card" id="visCard"><div class="vis-ic">🎲</div><div class="grow"><b>Modo visitante</b><p>Você pode jogar em <b>mesas públicas</b>. Para escrever livros, criar mesas, mestrar ou entrar em mesas particulares, crie uma conta grátis — suas fichas continuam com você.</p></div><div class="vis-act"><button class="btn primary" data-act="explore">🎲 Ver mesas abertas</button><button class="btn" data-act="joinByCode">Tenho um código</button><button class="btn ghost" data-act="inkLogin">Criar conta</button></div></div>`)}}
  return r}}
@@ -200,7 +200,7 @@ function visitorBlock(what){toast('Visitantes só jogam em mesas abertas. Crie u
 /* ============ v23: botão de sair da conta ============ */
 ICONS.logout='<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 16l-4-4 4-4"/><path d="M5 12h11"/>';
 {const _acc=ACT.account;ACT.account=function(el,...a){
- if(FBAVAIL()&&window.INK&&INK.user&&el&&el.classList&&el.classList.contains('acct')){const vis=VISITOR(),u=INK.user;
+ if(FBAVAIL()&&window.INK&&INK.user&&el&&el.classList&&(el.classList.contains('acct')||el.closest('.hnav'))){const vis=VISITOR(),u=INK.user;
   return ikMenu(el,[
    {i:I('pen'),t:'Minha conta',d:'Apelido, ícone e senha do app',run:()=>_acc.call(this,{dataset:{}})},
    ...(vis?[{i:'✨',t:'Criar conta grátis',d:'Escrever, criar mesas e mestrar',run:()=>INK.login()}]:[]),

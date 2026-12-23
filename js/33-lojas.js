@@ -7,7 +7,7 @@
 ICONS.shop=ICONS.shop||'<path d="M3 9l1.6-5h14.8L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/>';
 MT.shop=['Lojas','shop'];
 {const e=Object.entries(PT).filter(([k])=>k!=='shop');Object.keys(PT).forEach(k=>delete PT[k]);for(const [k,v] of e){PT[k]=v;if(k==='bag')PT.shop=['Loja','shop']}if(!PT.shop)PT.shop=['Loja','shop']}
-try{const prep=MTG.find(x=>x[0]==='Preparar');if(prep&&!prep[1].includes('shop'))prep[1].splice(prep[1].indexOf('items')+1,0,'shop')}catch{}
+try{const prep=MTG.find(x=>x[0]==='Mundo');if(prep&&!prep[1].includes('shop'))prep[1].splice(prep[1].indexOf('items')+1,0,'shop')}catch{}
 const COIN=()=>(T.game&&String(T.game.coinName||'').trim())||'moedas';
 const INF=999;
 function shopsOf(g){g=g||T.game;if(!g)return [];if(Array.isArray(g.shops))return g.shops;

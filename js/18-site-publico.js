@@ -98,6 +98,8 @@ ACT.notifOn=async()=>{if(!('Notification' in window)){toast('Este navegador não
 function acctExtra(){const its=[];
  if(isAdminU())its.push({i:'🛡',t:'Moderação',d:'Denúncias e conteúdo oculto',run:()=>ACT.modPanel()});
  if(Object.keys(S.prefs.blocked||{}).length)its.push({i:'🚫',t:'Pessoas bloqueadas',run:()=>ACT.blockedList()});
+ if(!VISITOR())its.push({i:I('up'),t:'Restaurar backup',d:'Abrir um arquivo salvo do Inkmind',run:()=>ACT.importBackup()});
+ its.push({i:'✨',t:'Ver apresentação',d:'A página que recebe quem abre seu link',run:()=>ACT.lpOpen()});
  if(canInstall())its.push({i:'📲',t:'Instalar app',d:'Ícone na tela inicial',run:()=>ACT.installApp()});
  its.push({i:'📄',t:'Termos de uso',run:()=>window.open(legalURL('termos.html'),'_blank','noopener')},{i:'🔒',t:'Política de privacidade',run:()=>window.open(legalURL('privacidade.html'),'_blank','noopener')});
  return its}

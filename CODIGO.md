@@ -47,6 +47,7 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `js/36-layout.js` | Layout da página: modelo de dados (`settings.layout`, em mm), desenho dos elementos, vinhetas e paginação com caixas de texto, colunas e texto que contorna (`lyPaginate`) |
 | `js/37-layout-modelos.js` | Modelos prontos de layout, páginas extras e miniaturas |
 | `js/38-layout-editor.js` | Editor visual da aba Layout da página (livro inteiro ou por capítulo; arrastar, redimensionar, guias, ajustes, desfazer) |
+| `js/39-apresentacao.js` | Página de apresentação do site (antes de entrar), convite por código e menu da conta → Ver apresentação |
 | `js/lib/spell-worker.js` | Leitor dos dicionários (Web Worker), gerado de `tools/spell-worker-src.js` |
 | `dict/` | Dicionários baixáveis (`*.trie.gz`) e suas licenças (`dict/LEIA-ME.md`) |
 | `js/99-inicio.js` | Inicialização (sempre por último) |

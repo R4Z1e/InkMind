@@ -103,7 +103,7 @@ const TBM={
   '-',cmdIt('removeFormat',I('clear'),'Limpar formatação')]},
  view:()=>[
   {i:'📏',t:'Réguas e página',d:'Margens e folha como na impressão',on:!!S.prefs.ruler,run:()=>ACT.ruler(fakeEl())},
-  {i:I('focus'),t:'Modo foco',d:'Esconde menus enquanto escreve',on:document.body.classList.contains('focus'),hide:isPhone(),run:()=>ACT.focusMode()},
+  {i:I('focus'),t:'Modo foco',d:'Esconde menus enquanto escreve',on:document.body.classList.contains('focus'),run:()=>ACT.focusMode()},
   {i:I('notes'),t:'Notas e comentários',d:'Painel lateral do capítulo',run:()=>ACT.notes()},
   '-',{i:I('layout'),t:'Layout da página',d:'Monte a folha do livro do seu jeito',run:()=>showView('layout')},{i:'🖨',t:'Visualizar impressão',d:'Páginas, sumário e PDF',run:()=>showView('print')}]
 };
@@ -111,13 +111,16 @@ ACT.tbMenu=el=>{const k=el.dataset.m;if(IKM&&IKM.anchor===el){ikClose();return}s
 
 /* ---------- mesa: abas do mestre em grupos ---------- */
 MT.mods=['Mecânicas','spark'];MT.camp=['Campanha','folder'];MT.look=['Aparência','brush'];
-const MTG=[['Preparar',['tpl','chars','look','maps','skills','items']],['Mesa',['rules','mods','camp','guide']]];
+MT.look=['Aparência','brush'];MT.camp=['Aventuras e backup','folder'];
+const MTG=[['Fichas',['tpl','chars','look','skills']],['Mundo',['maps','items']],['Campanha',['rules','mods','camp','guide']]];
+ACT.tGrp=el=>{const g=MTG.find(x=>x[0]===el.dataset.g);if(!g||g[1].includes(T.mtab))return;const k=(T.lastG||{})[g[0]]||g[1].find(k=>MT[k]);ACT.tTab(fakeEl({t:k}))};
 const _renderSubtabs15=renderSubtabs;
 renderSubtabs=function(){
  if(T.mode==='player')return _renderSubtabs15();
  const cur=T.mtab,used=MTG.flatMap(x=>x[1]),rest=Object.keys(MT).filter(k=>!used.includes(k));
  const b=k=>`<button data-act="tTab" data-t="${k}" class="${cur===k?'on':''}">${I(MT[k][1])}${MT[k][0]}</button>`;
- $('#tSub').innerHTML=MTG.map(([g,ks],i)=>`${i?'<span class="ik-sgs"></span>':''}<span class="ik-sg">${g}</span>`+ks.filter(k=>MT[k]).map(b).join('')).join('')+rest.map(b).join('');
+ const G=MTG.find(x=>x[1].includes(cur))||MTG[MTG.length-1];(T.lastG=T.lastG||{})[G[0]]=cur;const tail=G===MTG[MTG.length-1]?rest:[];
+ $('#tSub').innerHTML=`<div class="mtg" role="group" aria-label="Seções do mestre">${MTG.map(([g])=>`<button data-act="tGrp" data-g="${g}" class="${g===G[0]?'on':''}" aria-pressed="${g===G[0]}">${g}</button>`).join('')}</div><div class="mtt">${[...G[1].filter(k=>MT[k]),...tail].map(b).join('')}</div>`;
  const on=$('#tSub .on');if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest',inline:'nearest'})}catch{}
 };
 const _mrRules15=MR.rules;
@@ -233,5 +236,5 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&
 
 /* ---------- abrir projeto: dica única ---------- */
 const _openProject15=openProject;
-openProject=async function(id){const r=await _openProject15(id);if(S.P&&!S.prefs.tip15){S.prefs.tip15=1;savePrefs();setTimeout(()=>toast(isPhone()?'Menu reorganizado: o que não está na barra de baixo fica em “Mais”. 🔍 acha qualquer ferramenta.':'Menu reorganizado em grupos. Use 🔍 Buscar ferramenta (Ctrl+K) para achar qualquer função.'),900)}return r};
+openProject=async function(id){const r=await _openProject15(id);return r};
 window.addEventListener('resize',()=>{if(IKM&&!IKM.pop.classList.contains('sheet')&&isPhone())ikClose()});

@@ -99,7 +99,7 @@ async function openTable(gid,opts={}){
  closeTable();
  Object.assign(T,{gid,entered:!!opts.from,playerOnly:false,tplTab:'fields',from:opts.from||null,game:null,maps:{},seats:[],mode:'player',tab:'sheet',mtab:'tpl',unsub:[],loaded:false,edit:null,undo:[],rect:null,dragTok:null,tplJ:'',shownMap:null,bgCache:{},view:'tabs',seenRolls:new Set(),seedS:false,seedG:false,lastTrans:null,sessAt:undefined,doorSeen:{},doorSeeded:false,transBusy:false,localDoor:0,hSeen:new Set(),hSeeded:false,qSeen:null,reqWatch:null,pendSeen:null,deathTk:null,hpPrev:{}});
  S.P=null;document.body.classList.remove('focus');
- $('#app').innerHTML=`<div class="tbl"><header class="tbl-h"><button class="btn ghost sm" data-act="tBack">${I('back')}<span class="hide-m">${opts.from?'Voltar ao projeto':'Estante'}</span></button><b class="tt" id="tTitle">Mesa de jogo</b><span class="mpill" id="tMaster" style="display:none"></span><span class="sp"></span><button class="btn sm" data-act="tInvite" title="Convidar jogadores (link e código)">👥<span class="hide-m"> Convidar</span></button><span id="tSessBtn"></span><div class="seg modesw" id="tMode"></div><span class="status hide-m" id="status"></span><button class="btn sm ghost" data-act="cmdk" title="Buscar ferramenta (Ctrl+K)">${I('search')}</button><button class="btn sm show-m" data-act="tStatus">${I('users')}</button></header><nav class="subtabs" id="tSub"></nav><div id="tBody" class="tbl-b"><div class="empty"><div class="spin" style="margin:0 auto 12px"></div>Conectando à mesa…</div></div><div class="scrim" id="tScrim" data-act="tStatus"></div></div>`;
+ $('#app').innerHTML=`<div class="tbl"><header class="tbl-h"><button class="btn ghost sm" data-act="tBack">${I('back')}<span class="hide-m">${opts.from?'Voltar ao projeto':'Estante'}</span></button><b class="tt" id="tTitle">Mesa de jogo</b><span class="mpill" id="tMaster" style="display:none"></span><span class="sp"></span><button class="btn sm" data-act="tInvite" title="Convidar jogadores (link e código)">${I('users')}<span class="hide-m"> Convidar</span></button><span id="tSessBtn"></span><div class="seg modesw" id="tMode"></div><span class="status hide-m" id="status"></span><button class="btn sm ghost hide-m" data-act="cmdk" title="Buscar ferramenta (Ctrl+K)" aria-label="Buscar ferramenta">${I('search')}</button><button class="btn sm show-m" data-act="tStatus" title="Controle de status" aria-label="Controle de status">${I('heart')}</button><button class="btn sm ghost show-m" data-act="tMore" title="Mais opções" aria-label="Mais opções da mesa">${I('more')}</button></header><nav class="subtabs" id="tSub"></nav><div id="tBody" class="tbl-b"><div class="empty"><div class="spin" style="margin:0 auto 12px"></div>Conectando à mesa…</div></div><div class="scrim" id="tScrim" data-act="tStatus"></div></div>`;
  const ref=S.db.doc('games/'+gid);
  try{const snap=await withTimeout(ref.get(),15000);
   if(!snap.exists){
@@ -113,6 +113,10 @@ async function openTable(gid,opts={}){
  T.unsub.push(S.db.collection('seats').where('gids','array-contains',gid).onSnapshot(s=>{T.seats=s.docs.map(d=>{const x=d.data()||{};return{...cl((x.g||{})[gid]||{}),uid:d.id,gids:cl(x.gids||[])}});onTableData('seats')},err));
 }
 ACT.tBack=()=>{closeTable();const f=T.from;T.gid=null;if(f&&S.projects.some(p=>p.id===f))openProject(f);else renderHome()};
+ACT.tMore=el=>{const m=isMaster(),pl=T.mode==='player';ikMenu(el,[
+ ...(m&&T.view!=='play'?[{i:I(pl?'table':'user'),t:pl?'Voltar ao modo mestre':'Ver como jogador',d:pl?'Preparar e conduzir a mesa':'Como a mesa aparece para eles',run:()=>ACT.tMode(fakeEl({m:pl?'master':'player'}))}]:[]),
+ ...(m&&!T.screen&&!IN_CLAUDE()?[{i:I('tv'),t:'Telão',d:'Mapa no projetor ou TV',run:()=>ACT.telao()}]:[]),
+ {i:I('search'),t:'Buscar ferramenta',d:'Acha qualquer função pelo nome',run:()=>ACT.cmdk(fakeEl())}],{title:T.game&&T.game.title||'Mesa'})};
 ACT.tStatus=()=>{const p=$('#tPanel');if(!p)return;p.classList.toggle('open');$('#tScrim').classList.toggle('open',p.classList.contains('open'))};
 function onTableData(kind){
  seedRolls(kind);if(!T.game)return;
@@ -275,7 +279,7 @@ ACT.tplSec=async el=>{const L=T.game.template.sections,i=+el.dataset.si,op=el.da
  else{const j=i+(op==='up'?-1:1);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]]}
  saveTpl();MR.tpl()};
 ACT.tplField=el=>{const sec=T.game.template.sections[+el.dataset.si],F=sec.fields,i=+el.dataset.fi,op=el.dataset.op;
- if(op==='add')F.push({id:uid(),label:'Novo campo',type:'text'});else if(op==='del')F.splice(i,1);else{const j=i+(op==='up'?-1:1);if(j<0||j>=F.length)return;[F[i],F[j]]=[F[j],F[i]]}
+ if(op==='add'){const nf={id:uid(),label:'Novo campo',type:'text'};F.push(nf);T.tfOpen=nf.id}else if(op==='del')F.splice(i,1);else{const j=i+(op==='up'?-1:1);if(j<0||j>=F.length)return;[F[i],F[j]]=[F[j],F[i]]}
  saveTpl();MR.tpl();if(op==='add'){const r=$$(`.tfield[data-si="${el.dataset.si}"] input[data-k=label]`).pop();if(r){r.focus();r.select()}}};
 MR.chars=()=>{const g=T.game,used=id=>T.seats.find(s=>s.from===id);
  $('#tMain').innerHTML=`<div class="tpad"><div class="vh"><div class="grow"><h2>Personagens</h2><p>Heróis prontos para os jogadores escolherem e NPCs/inimigos da campanha.</p></div><button class="btn primary" data-act="chrEdit">${I('plus')} Novo personagem</button></div>

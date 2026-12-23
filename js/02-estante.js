@@ -1,28 +1,41 @@
 /* ============ ESTANTE ============ */
 function coverStyle(p){const h=[...(p.title||'x')].reduce((a,c)=>a+c.charCodeAt(0),0);const pal=[['#5b2a1e','#a8573b'],['#1f3a4a','#3f7a8c'],['#2e2a45','#6a5a9a'],['#263b2a','#5f8a5b'],['#4a2a3a','#9a4a6a'],['#3a3020','#8a6a3a'],['#1c1c28','#4a4a6a']][h%7];return `background:linear-gradient(150deg,${pal[1]},${pal[0]})`}
+function coverHTML(p,cls=''){return `<div class="cover ${cls} ${p.cover?'hasimg':''}" style="${coverStyle(p)}">${p.cover?`<img src="${esc(p.cover)}" alt="">`:''}<div class="ct" style="font-family:${fontStack(p.settings&&p.settings.headFont||'Fraunces')}">${esc(p.title)}</div>${p.author?`<div class="ca">${esc(p.author)}</div>`:''}</div>`}
+/* menu das telas gerais: links no topo (PC) e barra embaixo (celular) */
+function homeNav(cur){const b=(k,act,ic,l,x='')=>`<button data-act="${act}" ${x} class="${cur===k?'on':''}" ${cur===k?'aria-current="page"':''}>${I(ic)}<span>${l}</span></button>`;
+ return `<nav class="hnav" aria-label="Principal">${b('home','home','home','Estante')}${b('explore','explore','search','Explorar')}${VISITOR()?'':`<button class="hn-new show-m" data-act="newProject" data-type="book" aria-label="Novo projeto">${I('plus')}</button>`}${b('learn','learn','hat','Aprender')}<button class="show-m" data-act="account">${I('user')}<span>Conta</span></button></nav>`}
+/* faixa "Continuar": último projeto mexido, no capítulo e trecho em que parou */
+function homeCont(all){const p=all[0],art=S.prefs.banner!==false?'art':'';if(!p||VISITOR())return '';
+ let m=null;try{m=modList(p).find(e=>!e.gone)||null}catch{}
+ const c=p.chapters.find(c=>c.id===(m?m.cid:p.lastCh))||p.chapters[0],sn=m&&(m.snip||m.q)||'';
+ return `<div class="homewrap"><section class="cont ${art} ${p.type==='rpg'?'':'bk'}" aria-label="Continuar de onde parou">${coverHTML(p,'cmini')}<div class="ct-tx"><h2>${esc(p.title)}</h2><p class="ct-ch">${c?esc(c.title||'Sem título'):''}${m?`<span> · ${esc(modWhen(m.at))}</span>`:''}</p>${sn?`<p class="ct-sn">${esc(String(sn).replace(/^["“”]+|["“”]+$/g,''))}</p>`:''}<button class="btn primary" data-act="contGo" data-id="${p.id}" data-cid="${c?c.id:''}" data-mid="${m?m.id:''}">${p.type==='rpg'?'Continuar campanha':'Continuar escrevendo'}</button></div></section></div>`}
+ACT.contGo=async el=>{const {id,cid,mid}={...el.dataset};const p=S.projects.find(x=>x.id===id);if(!p)return;if(cid&&p.chapters.some(c=>c.id===cid))p.lastCh=cid;await openProject(id);if(mid&&S.P)try{await ACT.modGo(fakeEl({cid,mid}))}catch{}};
+ACT.hType=el=>{S.homeType=S.homeType===el.dataset.k?'':el.dataset.k;renderHome()};
 function renderHome(){
  S.P=null;S.cid=null;document.body.classList.remove('focus');
  const folders=S.prefs.shelf||(S.prefs.shelf=[]);let hf=S.homeFolder||'*';if(hf!=='*'&&!folders.includes(hf))hf=S.homeFolder='*';
  const all=[...S.projects].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
  const ps=hf==='*'?all:all.filter(p=>(p.shelf||'')===hf);const cnt=f=>all.filter(p=>(p.shelf||'')===f).length;
  const nCh=p=>p.chapters.length-(p.drafts||[]).length;
- $('#app').innerHTML=`<div class="home">
-  <header class="home-h"><div class="brand"><img class="brand-wm" src="img/wordmark.webp" alt="Inkmind"></div><div class="sp"></div>
-   <span class="pill hide-m">${VISITOR()?'🎲 Visitante':S.backend==='cloud'?'☁ Sincronizado na sua conta':(lsOK?'💾 Salvo neste navegador':'⚠ Sem armazenamento')}</span>
-   <button class="btn sm ghost" data-act="cmdk" title="Buscar (Ctrl+K)">${I('search')}</button><button class="btn sm" data-act="importBackup">${I('up')}<span class="hide-m">Restaurar backup</span></button>
-   <button class="btn sm" data-act="themeQuick" title="Tema">${I('brush')}</button>${accountChip()}
+ const ty=S.homeType||'',vis=ty?ps.filter(p=>(p.type==='rpg')===(ty==='rpg')):ps,nB=all.filter(p=>p.type!=='rpg').length,nR=all.length-nB,wd=all.reduce((x,p)=>x+p.chapters.reduce((a,c)=>a+(c.words||0),0),0);
+ const pl=(n,a,b)=>n+' '+(n===1?a:b),both=nB&&nR;
+ $('#app').innerHTML=`<div class="home shelfhome">
+  <header class="home-h"><div class="brand"><img class="brand-wm" src="img/wordmark.webp" alt="Inkmind"></div>${homeNav('home')}<div class="sp"></div>
+   <span class="hsync hide-m">${VISITOR()?'Visitante':S.backend==='cloud'?'<i></i>Sincronizado':(lsOK?'<i></i>Salvo neste navegador':'<i class="w"></i>Sem armazenamento')}</span>
+   <button class="btn sm ghost" data-act="cmdk" title="Buscar (Ctrl+K)" aria-label="Buscar">${I('search')}</button>
+   <button class="btn sm ghost" data-act="themeQuick" title="Aparência" aria-label="Aparência">${I('brush')}</button>${accountChip()}
   </header>
-  ${S.prefs.banner===false?`<div class="homewrap hb-show"><button class="btn sm ghost" data-act="bannerShow">🖼 Mostrar imagem do Inkmind</button></div>`:`<div class="homewrap"><div class="hbanner"><img src="img/banner.webp" alt="Inkmind — Escreva, publique, jogue e viva suas histórias"><button class="hb-x" data-act="bannerHide" title="Ocultar imagem">×</button></div></div>`}
-  <section class="hero"><h1>Sua estante</h1><p>Livros, campanhas e mundos inteiros — escreva, organize e exporte do seu jeito.</p>
-   <div class="row wrap"><button class="btn primary" data-act="newProject" data-type="book">${I('book')} Novo livro</button><button class="btn" data-act="newProject" data-type="rpg">🎲 Nova campanha de RPG</button><button class="btn" data-act="explore">🔎 Explorar livros e RPGs</button><button class="btn" data-act="learn">🎓 Aprender a jogar</button></div></section>
-  ${S.prefs.tutDone?'':`<div class="homewrap"><div class="learn-cta"><span class="lc-ic">🎲</span><div class="grow"><b>Novo em RPG de mesa?</b><small>Tutorial interativo de 10 minutos: crie um herói, role os dados e vença seu primeiro combate. Depois aprenda a ser mestre — do básico ao avançado.</small></div><div class="row wrap"><button class="btn primary" data-act="learn" data-lt="tut">Começar tutorial</button><button class="btn" data-act="learn" data-lt="gm">Quero ser mestre</button></div></div></div>`}
-  <div class="homewrap"><div class="chips shelf-chips"><button class="chip ${hf==='*'?'on':''}" data-act="hf" data-f="*">Todos <span style="opacity:.6">${all.length}</span></button>${folders.map(f=>`<button class="chip ${hf===f?'on':''}" data-act="hf" data-f="${esc(f)}">📁 ${esc(f)} <span style="opacity:.6">${cnt(f)}</span></button>`).join('')}<button class="chip" data-act="hfNew">+ Pasta</button>${hf!=='*'?`<button class="chip" data-act="hfRen">Renomear</button><button class="chip" data-act="hfDel" style="color:#c0392b">Excluir pasta</button>`:''}</div></div>
-  <div class="shelf">
-   ${ps.map(p=>`<div class="book" data-act="open" data-id="${p.id}"><button class="bk-menu" data-act="pMenu" data-id="${p.id}" title="Mover para pasta">⋯</button>
-     <div class="cover ${p.cover?'hasimg':''}" style="${coverStyle(p)}">${p.cover?`<img src="${esc(p.cover)}" alt="">`:''}<div class="ct" style="font-family:${fontStack(p.settings&&p.settings.headFont||'Fraunces')}">${esc(p.title)}</div>${p.author?`<div class="ca">${esc(p.author)}</div>`:''}</div>
-     <div class="book-meta"><b>${esc(p.title)}</b><span class="pill">${p.type==='rpg'?'🎲 RPG':'📖 Livro'}</span><span class="pill">${nCh(p)} ${p.type==='rpg'?'seções':'cap.'}</span><span class="pill">${fmtK(p.chapters.reduce((a,c)=>a+(c.words||0),0))} palavras</span>${p.shelf&&hf==='*'?`<span class="pill">📁 ${esc(p.shelf)}</span>`:''}</div></div>`).join('')}
-   <button class="newbook" data-act="newProject" data-type="book"><div><span class="big">+</span>Começar uma nova história</div></button>
-  </div><div id="mesas"></div></div>`;
+  ${homeCont(all)}
+  <section class="hero"><div class="grow"><h1>Sua estante</h1><p>${all.length?[nB?pl(nB,'livro','livros'):'',nR?pl(nR,'campanha','campanhas'):'',fmtK(wd)+' palavras'].filter(Boolean).join(' · '):'Seus livros e campanhas ficam aqui.'}</p></div>${all.length?`<button class="btn primary" data-act="newProject" data-type="book">${I('plus')} Novo projeto</button>`:''}</section>
+  ${all.length||folders.length?`<div class="homewrap"><div class="chips shelf-chips"><button class="chip ${hf==='*'&&!ty?'on':''}" data-act="hf" data-f="*">Todos</button>${both?`<button class="chip ${ty==='book'?'on':''}" data-act="hType" data-k="book">Livros</button><button class="chip ${ty==='rpg'?'on':''}" data-act="hType" data-k="rpg">RPG</button>`:''}${folders.map(f=>`<button class="chip ${hf===f?'on':''}" data-act="hf" data-f="${esc(f)}">${I('folder')} ${esc(f)} <span style="opacity:.7">${cnt(f)}</span></button>`).join('')}<button class="chip ghost" data-act="hfNew">+ Pasta</button>${hf!=='*'?`<button class="chip ghost" data-act="hfRen">Renomear</button><button class="chip ghost" data-act="hfDel" style="color:#d9584c">Excluir pasta</button>`:''}</div></div>`:''}
+  ${all.length?`<div class="shelf">
+   ${vis.map(p=>`<div class="book" data-act="open" data-id="${p.id}" role="button" tabindex="0" aria-label="Abrir ${esc(p.title)}"><button class="bk-menu" data-act="pMenu" data-id="${p.id}" title="Mover ou excluir" aria-label="Opções de ${esc(p.title)}">⋯</button>
+     ${coverHTML(p)}
+     <div class="book-meta"><b>${esc(p.title)}</b><small>${p.type==='rpg'?'Campanha':'Livro'} · ${pl(nCh(p),p.type==='rpg'?'seção':'capítulo',p.type==='rpg'?'seções':'capítulos')}</small><small>${fmtK(p.chapters.reduce((a,c)=>a+(c.words||0),0))} palavras${p.shelf&&hf==='*'?` · ${esc(p.shelf)}`:''}</small></div></div>`).join('')}
+   ${vis.length?'':'<p class="muted" style="grid-column:1/-1">Nada nesta pasta ainda. Use ⋯ num projeto para mover, ou crie um novo.</p>'}
+  </div>`:`<div class="homewrap"><div class="start2"><button class="stcard esc newbook" data-act="newProject" data-type="book"><b>Escrever um livro</b><span>Romance, conto, poesia ou manual. Comece por um capítulo em branco ou por um roteiro pronto.</span></button><button class="stcard jog newbook" data-act="newProject" data-type="rpg"><b>Criar uma campanha de RPG</b><span>Mundo, fichas, mapas e a mesa para jogar com seus amigos.</span></button></div></div>`}
+  ${S.prefs.tutDone||all.length>2?'':`<div class="homewrap"><div class="learn-cta"><div class="grow"><b>Novo em RPG de mesa?</b><small>Em 10 minutos você cria um herói, rola os dados e vence o primeiro combate.</small></div><div class="row wrap"><button class="btn" data-act="learn" data-lt="tut">Começar tutorial</button><button class="btn ghost" data-act="learn" data-lt="gm">Quero ser mestre</button></div></div></div>`}
+  <div id="mesas"></div></div>`;
  ps.forEach(p=>p.settings&&loadFont(p.settings.headFont));
  loadMesas();
 }
@@ -32,7 +45,7 @@ async function ask(title,label,value=''){
   actions:[{label:'Cancelar'},{label:'OK',cls:'primary',onClick:ov=>$('#askIn',ov).value.trim()||false}]});
 }
 function saveShelfProject(p){p.updatedAt=Date.now();queueWrite('p_'+p.id,p)}
-ACT.hf=el=>{S.homeFolder=el.dataset.f;renderHome()};
+ACT.hf=el=>{S.homeFolder=el.dataset.f;if(el.dataset.f==='*')S.homeType='';renderHome()};
 ACT.hfNew=async()=>{const n=await ask('Nova pasta','Nome da pasta (ex.: Fantasia, Contos, Campanhas)');if(!n)return;if(!S.prefs.shelf.includes(n))S.prefs.shelf.push(n);savePrefs();S.homeFolder=n;renderHome()};
 ACT.hfRen=async()=>{const old=S.homeFolder;const n=await ask('Renomear pasta','Nome',old);if(!n||n===old)return;S.prefs.shelf=S.prefs.shelf.map(f=>f===old?n:f);S.projects.filter(p=>p.shelf===old).forEach(p=>{p.shelf=n;saveShelfProject(p)});savePrefs();S.homeFolder=n;renderHome()};
 ACT.hfDel=async()=>{const f=S.homeFolder;if(!await confirmDlg(`Excluir a pasta “${esc(f)}”? Os projetos dela continuam na estante, só saem da pasta.`,'Excluir pasta'))return;S.prefs.shelf=S.prefs.shelf.filter(x=>x!==f);S.projects.filter(p=>p.shelf===f).forEach(p=>{p.shelf='';saveShelfProject(p)});savePrefs();S.homeFolder='*';renderHome()};
@@ -46,16 +59,14 @@ async function loadMesas(){
  try{const snap=await withTimeout(myGamesSnap(),15000);let mine=[];try{const ms=await S.db.doc('seats/'+S.uid).get();if(ms.exists)mine=ms.data().gids||[]}catch{}
   const gs=snap.docs.map(d=>d.data()).filter(g=>g&&g.kind==='game'&&(g.masterId===S.uid||mine.includes(g.id)));if(!$('#mesas'))return;
   const ps=S.user&&S.user.profiles?await S.user.profiles(gs.map(g=>g.masterId).filter(Boolean)):{};
-  $('#mesas').innerHTML=`<section class="mesas"><div class="vh"><div class="grow"><h2>Minhas mesas</h2><p>Campanhas que você mestra ou em que já entrou. Para achar outras, use 🔎 Explorar.</p></div></div>
-   ${gs.length?`<div class="mesa-grid">${gs.map(g=>`<div class="mesa" data-act="openTable" data-id="${esc(g.id)}" role="button" tabindex="0">${g.masterId===S.uid?`<button class="mesa-del" data-act="mesaDel" data-id="${esc(g.id)}" title="Excluir mesa">🗑</button>`:''}<span class="mz">🎲</span><b>${esc(g.title||'Mesa')}</b><small>${g.masterId===S.uid?'Você é o mestre':'Mestre: '+esc(ps[g.masterId]&&ps[g.masterId].name||'—')}</small></div>`).join('')}</div>`:'<p class="muted">Nenhuma mesa ainda. Crie uma campanha de RPG e abra a “Mesa de jogo”, ou encontre uma em <a href="#" data-act="explore">Explorar</a>.</p>'}</section>`;
+  $('#mesas').innerHTML=`<section class="mesas"><div class="vh"><div class="grow"><h2>Minhas mesas</h2><p>Campanhas que você mestra ou em que já entrou. Para achar outras, veja Explorar.</p></div></div>
+   ${gs.length?`<div class="mesa-grid">${gs.map(g=>`<div class="mesa" data-act="openTable" data-id="${esc(g.id)}" role="button" tabindex="0">${g.masterId===S.uid?`<button class="mesa-del" data-act="mesaDel" data-id="${esc(g.id)}" title="Excluir mesa">🗑</button>`:''}<b>${esc(g.title||'Mesa')}</b><small>${g.masterId===S.uid?'Você é o mestre':'Mestre: '+esc(ps[g.masterId]&&ps[g.masterId].name||'—')}</small></div>`).join('')}</div>`:'<p class="muted">Nenhuma mesa ainda. Crie uma campanha de RPG e abra a “Mesa de jogo”, ou encontre uma em <a href="#" data-act="explore">Explorar</a>.</p>'}</section>`;
  }catch(e){console.warn('mesas',e)}
 }
 ACT.openTable=el=>openTable(el.dataset.id);
 ACT.themeQuick=async()=>{
- await modal({title:'Aparência do Inkmind',body:themePickerHTML()+`<label class="toggle" style="margin-top:12px"><input type="checkbox" id="bnT" ${S.prefs.banner===false?'':'checked'}><span class="sw"></span>Mostrar a imagem do Inkmind na estante</label>`,onMount:ov=>{bindThemePicker(ov);$('#bnT',ov).onchange=e=>{S.prefs.banner=e.target.checked;savePrefs();if(!S.P&&!T.gid&&$('.shelf'))renderHome()}},actions:[{label:'Fechar',cls:'primary'}]});
+ await modal({title:'Aparência do Inkmind',body:themePickerHTML()+`<label class="toggle" style="margin-top:12px"><input type="checkbox" id="bnT" ${S.prefs.banner===false?'':'checked'}><span class="sw"></span>Mostrar a arte do Inkmind na Estante</label>`,onMount:ov=>{bindThemePicker(ov);$('#bnT',ov).onchange=e=>{S.prefs.banner=e.target.checked;savePrefs();if(!S.P&&!T.gid&&$('.shelf'))renderHome()}},actions:[{label:'Fechar',cls:'primary'}]});
 };
-ACT.bannerHide=()=>{S.prefs.banner=false;savePrefs();renderHome();toast('Imagem oculta. Para ver de novo, toque em “Mostrar imagem do Inkmind”.')};
-ACT.bannerShow=()=>{S.prefs.banner=true;savePrefs();renderHome()};
 function themePickerHTML(){return `<div class="themes">${Object.entries(THEMES).map(([k,v])=>`<button class="theme-sw ${S.prefs.theme===k?'on':''}" data-theme="${k}"><div class="tp" style="background:${v[1]}"><i style="background:${v[2]}"></i><i style="background:${v[3]};flex:.4"></i></div><span>${v[0]}</span></button>`).join('')}</div>
  <label class="f">Cor de destaque</label><div class="row"><input type="color" id="accentC" value="${S.prefs.accent||getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#8b3a2b'}"><button class="btn sm" id="accentReset">Padrão do tema</button></div>`}
 function bindThemePicker(root){

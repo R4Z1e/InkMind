@@ -145,7 +145,7 @@ function renderLearn(root,def){const L=LRN();if(!L.tab||!LTABS.some(t=>t[0]===L.
    if(GEN[d.gen]){k[d.gen]=GEN[d.gen][1]();const o=$('#kg_'+d.gen,body);if(o){o.textContent=k[d.gen];o.classList.remove('pop');void o.offsetWidth;o.classList.add('pop')}}return}};
  bindL()}
 ACT.learn=async el=>{if(S.P){await flushChapter();saveProject.flush()}closeTable();T.gid=null;S.P=null;S.cid=null;if(el&&el.dataset&&el.dataset.lt)LRN().tab=el.dataset.lt;
- $('#app').innerHTML=`<div class="home"><header class="home-h"><button class="btn ghost sm" data-act="home">${I('back')}<span class="hide-m">Estante</span></button><div class="brand" style="font-size:19px"><img class="brand-mark" src="img/mark.webp" alt="">Aprender RPG</div><div class="sp"></div>${accountChip()}</header><div class="tpad" id="learnRoot"></div></div>`;
+ $('#app').innerHTML=`<div class="home"><header class="home-h"><div class="brand"><img class="brand-wm" src="img/wordmark.webp" alt="Inkmind"></div>${homeNav('learn')}<div class="sp"></div>${accountChip()}</header><div class="tpad" id="learnRoot"></div></div>`;
  renderLearn($('#learnRoot'),'tut')};
 PR.learn=()=>{const r=$('#tMain');r.innerHTML='<div class="tpad" id="learnRoot"></div>';if(['gm','kit',null].includes(LRN().tab))LRN().tab='tut';renderLearn($('#learnRoot'),'tut')};
 MR.guide=()=>{const r=$('#tMain');r.innerHTML='<div class="tpad" id="learnRoot"></div>';const L=LRN();if(!['gm','kit'].includes(L.tab))L.tab='gm';renderLearn($('#learnRoot'),'gm')};

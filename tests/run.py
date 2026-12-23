@@ -14,7 +14,7 @@ BASE = os.environ.get('INK_BASE', 'http://localhost:8765/')
 CHROME = os.environ.get('CHROME_PATH')            # opcional: Chrome do sistema
 LIBS = os.environ.get('LOCAL_LIBS')               # opcional: cópias locais das bibliotecas (sem internet)
 HERE = os.path.dirname(os.path.abspath(__file__))
-FB = "window.INK_FB={apiKey:'test',projectId:'demo',src:'./fbmock.js'};window.INK_TEST_PUBLIC=1;window.MOCK_ADMINS=['adm@teste.com'];window.INK_ADMINS=['adm@teste.com'];"
+FB = "window.INK_FB={apiKey:'test',projectId:'demo',src:'./fbmock.js'};window.INK_TEST_PUBLIC=1;window.INK_NOLP=1;window.MOCK_ADMINS=['adm@teste.com'];window.INK_ADMINS=['adm@teste.com'];"
 LIBMAP = {
   'dompurify@3.1.6/dist/purify.min.js': 'dompurify-3.1.6/package/dist/purify.min.js',
   'html2pdf.bundle.min.js': 'html2pdf.js-0.10.1/package/dist/html2pdf.bundle.min.js',
@@ -59,7 +59,7 @@ class Ctx:
   def no_errors(self): check(not self.errs, 'sem erros de JavaScript' + ('' if not self.errs else ': ' + ' | '.join(self.errs[:3])))
 
 async def new_project(pg, kind, title):
-  await pg.click(f'[data-act=newProject][data-type={kind}]'); await pg.fill('#np-t', title); await pg.click('.dlg-f .btn.primary'); await pg.wait_for_selector('#page[contenteditable=true]', timeout=15000)
+  await pg.evaluate(f"ACT.newProject(fakeEl({{type:'{kind}'}})),0"); await pg.fill('#np-t', title); await pg.click('.dlg-f .btn.primary'); await pg.wait_for_selector('#page[contenteditable=true]', timeout=15000)
 async def type_in(pg, txt, wait=1500):
   await pg.click('#page'); await pg.keyboard.press('Control+End'); await pg.keyboard.type(txt); await pg.wait_for_timeout(wait)
 async def open_table(pg):
@@ -125,7 +125,7 @@ async def t_mesa_visitante(b):
 async def t_combate(b):
   async with Ctx(b) as c:
     m = await c.user('mestre'); await new_project(m, 'rpg', 'Cripta'); gid = await open_table(m)
-    await m.click('[data-act=tTab][data-t=maps]'); await m.click('.empty [data-act=mNew]'); await m.wait_for_selector('.stylecv'); await m.click('.dlg-f .primary'); await m.wait_for_timeout(800)
+    await m.evaluate("ACT.tTab(fakeEl({t:'maps'})),0"); await m.click('.empty [data-act=mNew]'); await m.wait_for_selector('.stylecv'); await m.click('.dlg-f .primary'); await m.wait_for_timeout(800)
     mid = await m.evaluate('T.edit.id'); await m.evaluate(f"gamePatch({{activeMap:'{mid}'}})"); sp = await m.evaluate('T.edit.spawn')
     p = await c.user('jogador'); await join_table(p, gid)
     await p.evaluate(f"seatPatch(S.uid,{{pos:{{m:'{mid}',x:{sp['x']},y:{sp['y']}}}}})"); await p.wait_for_timeout(500)
@@ -232,7 +232,7 @@ async def t_celular(b):
     check(await m.evaluate("!!document.querySelector('canvas.fx-over')"), 'rolador do editor mostra os dados animados')
     await m.wait_for_timeout(3200); check(await m.evaluate("/^\\d+$/.test($('#dice .res').textContent)"), 'resultado aparece depois da animação')
     await m.evaluate('ACT.dice()'); await m.click('[data-act=openTableP]'); await m.wait_for_selector('.tpltabs', timeout=15000); await m.wait_for_timeout(800)
-    await m.click('[data-act=tTab][data-t=maps]'); await m.wait_for_timeout(500); await m.click('[data-act=mNew]'); await m.wait_for_selector('.stylecv'); await m.wait_for_timeout(400)
+    await m.evaluate("ACT.tTab(fakeEl({t:'maps'})),0"); await m.wait_for_timeout(500); await m.click('[data-act=mNew]'); await m.wait_for_selector('.stylecv'); await m.wait_for_timeout(400)
     w = await m.evaluate("[$('.dlg').getBoundingClientRect().width,innerWidth,$('.dlg .typepick').scrollWidth>$('.dlg .typepick').clientWidth]")
     check(w[0] <= w[1] and w[2], 'no celular a janela cabe na tela e os estilos deslizam para o lado')
     c.no_errors()
@@ -281,7 +281,7 @@ async def t_relatos(b):
 async def t_zoom(b):
   async with Ctx(b) as c:
     m = await c.user('mestre', vp={'width': 390, 'height': 844}); await new_project(m, 'rpg', 'Zoom'); await open_table(m)
-    await m.evaluate('buildAdventure()'); await m.wait_for_timeout(1200); await m.click('[data-act=tTab][data-t=maps]'); await m.wait_for_timeout(700)
+    await m.evaluate('buildAdventure()'); await m.wait_for_timeout(1200); await m.evaluate("ACT.tTab(fakeEl({t:'maps'})),0"); await m.wait_for_timeout(700)
     check(await m.evaluate("!!document.getElementById('mzCtl')"), 'editor de mapa tem os botões de zoom')
     await m.click('#mzCtl [data-act=mzIn]'); await m.wait_for_timeout(300); check(await m.inner_text('#mzCtl .mz-v') == '125%', 'botão + aproxima')
     await m.click('#mzCtl [data-act=mzFit]'); await m.wait_for_timeout(300)
@@ -387,7 +387,7 @@ async def t_lojas(b):
   async with Ctx(b) as c:
     m = await c.user('mestre'); await new_project(m, 'rpg', 'Mercado'); gid = await open_table(m)
     await m.evaluate("gamePatch({items:[{id:'i1',name:'Poção de cura',icon:'🧪',type:'Consumível',value:'50 PO'},{id:'i2',name:'Espada longa',icon:'🗡️',type:'Arma',value:'15'}]})"); await m.wait_for_timeout(400)
-    await m.click('[data-act=tTab][data-t=shop]'); await m.wait_for_selector('[data-sh=new]')
+    await m.evaluate("ACT.tTab(fakeEl({t:'shop'})),0"); await m.wait_for_selector('[data-sh=new]')
     await m.fill('#shStart', '100'); await m.dispatch_event('#shStart', 'change'); await m.fill('#shCoin', 'PO'); await m.dispatch_event('#shCoin', 'change')
     await m.click('[data-sh=new]'); await m.wait_for_selector('.shop-tpl'); await m.click('.shop-tpl[data-v=botica]'); await m.wait_for_selector('.shop-ed')
     sh = await m.evaluate("shopsOf().map(s=>[s.name,s.items.map(e=>[e.item,e.price])])")
@@ -587,9 +587,51 @@ async def t_layout_capitulo(b):
     if os.environ.get('SHOTS'): await pg.screenshot(path='/tmp/lcm.png'); await pg.set_viewport_size({'width': 1360, 'height': 860}); await pg.wait_for_timeout(700); await pg.screenshot(path='/tmp/lcd.png')
     c.no_errors()
 
+async def t_apresentacao(b):
+  async with Ctx(b) as c:
+    pg = await c.page('novo', init=FB.replace('window.INK_NOLP=1;', '')); await pg.wait_for_selector('#lp h1')
+    check(await pg.evaluate("[...document.querySelectorAll('#lp img')].every(i=>i.alt)"), 'página de apresentação aparece para quem é novo')
+    await pg.wait_for_selector('#inkLogin', state='attached', timeout=20000)
+    await pg.fill('#lpC', '???'); await pg.click('#lpF button'); check('Não reconheci' in await pg.inner_text('#lpEr'), 'código inválido avisa')
+    await pg.click('[data-lp=write]'); await pg.wait_for_timeout(300)
+    check(await pg.locator('#lp').count() == 0 and 'Crie sua conta' in await pg.inner_text('#inkLogin h1'), 'Começar a escrever leva a criar conta')
+    await pg.fill('#ilE', 'novata@teste.com'); await pg.fill('#ilP', 'segredo1'); await pg.click('#ilUp'); await pg.wait_for_selector('.home', timeout=20000)
+    check(await pg.locator('.stcard').count() == 2, 'Estante vazia oferece livro ou campanha')
+    await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_selector('.home', timeout=20000); check(await pg.locator('#lp').count() == 0, 'quem já entrou não vê de novo')
+    await pg.evaluate('ACT.lpOpen(),0'); check('Voltar ao app' in await pg.inner_text('.lp-top'), 'dá para rever pelo menu da conta')
+    await pg.click('[data-lp=in]'); check(await pg.locator('#lp').count() == 0 and await pg.locator('.home').count() == 1, 'volta para a Estante')
+    c.no_errors()
+  async with Ctx(b) as c:
+    m = await c.user('mestre'); await new_project(m, 'rpg', 'Convite'); gid = await open_table(m); code = await m.evaluate("T.game.code||T.gid")
+    v = await c.page('convidado', init=FB.replace('window.INK_NOLP=1;', ''), url='index.html?apresentacao'); await v.wait_for_selector('#lp h1'); await v.fill('#lpC', code); await v.click('#lpF button')
+    await v.wait_for_selector('#inkLogin', timeout=20000); await v.fill('#ilE', 'convidado@teste.com'); await v.fill('#ilP', 'segredo1'); await v.click('#ilUp')
+    await v.wait_for_selector('#tLobby', timeout=20000); check(await v.evaluate('T.gid') == gid, 'código na apresentação abre a mesa certa depois de entrar')
+    c.no_errors()
+  async with Ctx(b) as c:
+    v = await c.page('visita', init=FB.replace('window.INK_NOLP=1;', ''), vp={'width': 360, 'height': 740}); await v.wait_for_selector('#lp h1')
+    check(await v.evaluate('lp.scrollWidth<=lp.clientWidth'), 'cabe em 360 px'); await v.wait_for_selector('#inkLogin', state='attached', timeout=20000)
+    await v.click('[data-lp=guest]'); await v.fill('#ilNick', 'Lia'); await v.click('#ilAn'); await v.wait_for_selector('#exList', timeout=20000); check(True, 'visitante cai nas mesas abertas'); c.no_errors()
+
+async def t_visual(b):
+  async with Ctx(b) as c:
+    pg = await c.user('visual'); await new_project(pg, 'book', 'Primeiro'); await type_in(pg, 'O sino tocou.', 3000)
+    check(await pg.evaluate('tb.scrollWidth<=tb.clientWidth+1'), 'barra do editor cabe em 1360 px')
+    await pg.click('[data-act=focusMode]'); h = await pg.evaluate("[$('.ed').clientHeight,innerHeight,getComputedStyle(tb).display]"); check(h[0] > h[1] * .9 and h[2] == 'none', 'modo foco usa a tela inteira')
+    await pg.keyboard.press('Escape'); check(not await pg.evaluate("document.body.classList.contains('focus')"), 'Esc sai do foco')
+    await pg.evaluate('ACT.home(),0'); await pg.wait_for_selector('.cont'); check('O sino tocou' in await pg.inner_text('.cont'), 'Continuar mostra o último trecho')
+    await pg.click('.cont .btn'); await pg.wait_for_selector('#page'); await pg.wait_for_timeout(700); tx = await pg.inner_text('#page'); check('sino tocou' in tx, 'Continuar abre o capítulo (' + repr(tx[:60]) + ')'); await pg.evaluate('ACT.home(),0'); await pg.wait_for_selector('.cont')
+    await new_project(pg, 'rpg', 'Mesa'); await pg.evaluate('ACT.home(),0'); await pg.wait_for_selector('[data-act=hType]'); await pg.click('[data-act=hType][data-k=rpg]'); check(await pg.locator('.shelf .book').count() == 1, 'filtro Livros / RPG')
+    await pg.click('.shelf .book'); await pg.wait_for_selector('#page'); await open_table(pg)
+    await pg.click('.mtg [data-g=Mundo]'); check(await pg.evaluate('T.mtab') == 'maps', 'grupo Mundo abre Mapas'); await pg.click('.mtg [data-g=Campanha]'); await pg.click('.mtg [data-g=Fichas]')
+    await pg.click('.tf-sum'); await pg.fill('.tf-ed [data-k=label]', 'Ofício'); await pg.wait_for_timeout(900); check(await pg.evaluate("T.game.template.sections[0].fields[0].label") == 'Ofício', 'campo da ficha abre ao toque e salva')
+    await pg.set_viewport_size({'width': 360, 'height': 740}); await pg.wait_for_timeout(400)
+    check(await pg.evaluate("[...document.querySelectorAll('.tbl-h .btn')].filter(b=>b.offsetWidth).every(b=>b.getBoundingClientRect().right<=innerWidth)"), 'topo da mesa cabe em 360 px')
+    await pg.click('[data-act=tMore]'); await pg.wait_for_timeout(300); await pg.click('text=Ver como jogador'); await pg.wait_for_timeout(500); check(await pg.evaluate('T.mode') == 'player', 'menu ⋯ troca para jogador')
+    c.no_errors()
+
 TESTS = [('modo_local', t_modo_local), ('conta_nuvem', t_conta_nuvem), ('economia', t_economia), ('mesa_visitante', t_mesa_visitante),
          ('combate', t_combate), ('mapa_secreto', t_mapa_secreto), ('coautoria', t_coautoria), ('moderacao_conta', t_moderacao_conta),
-         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo)]
+         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo), ('apresentacao', t_apresentacao), ('visual', t_visual)]
 
 async def main():
   only = sys.argv[1:]; fails = []

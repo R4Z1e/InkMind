@@ -49,15 +49,15 @@ RENDER.write=async()=>{
     <button class="tb show-m" data-act="side" title="Capítulos">${I('menu')}</button>
     <button class="tb" data-cmd="undo" title="Desfazer (Ctrl+Z)">${I('undo')}</button><button class="tb" data-cmd="redo" title="Refazer (Ctrl+Y)">${I('redo')}</button><span class="sep"></span>
     <select id="blk" class="hide-m" title="Estilo do bloco"><option value="p">Parágrafo</option><option value="h2">Título</option><option value="h3">Subtítulo</option><option value="blockquote">Citação</option></select>
-    <button class="tb txt" data-cmd="bold" title="Negrito (Ctrl+B)">B</button><button class="tb txt" data-cmd="italic" title="Itálico (Ctrl+I)" style="font-style:italic">I</button><button class="tb txt hide-m" data-cmd="underline" title="Sublinhado (Ctrl+U)" style="text-decoration:underline">U</button><button class="tb txt hide-m" data-cmd="strikeThrough" title="Tachado" style="text-decoration:line-through">S</button>
+    <button class="tb txt" data-cmd="bold" title="Negrito (Ctrl+B)">B</button><button class="tb txt" data-cmd="italic" title="Itálico (Ctrl+I)" style="font-style:italic">I</button><button class="tb txt hide-m" data-cmd="underline" title="Sublinhado (Ctrl+U)" style="text-decoration:underline">U</button><button class="tb txt hide-m tb-x" data-cmd="strikeThrough" title="Tachado" style="text-decoration:line-through">S</button>
     <span class="sep hide-m"></span><button class="tb ik-mb hide-m" id="tbCol" data-act="tbMenu" data-m="color" title="Cor do texto"><span class="ik-A">A<i class="bar"></i></span><i class="ik-cv">▼</i></button><button class="tb ik-mb hide-m" id="tbHl" data-act="tbMenu" data-m="hl" title="Realce (marca-texto)"><span class="ik-A">${I('hl')}<i class="bar"></i></span><i class="ik-cv">▼</i></button><button class="tb ik-mb ik-aa" data-act="tbMenu" data-m="fmt" title="Mais formatação: sobrescrito, maiúsculas…">Aa<i class="ik-cv">▼</i></button>
-    <span class="sep hide-m"></span><button class="tb ik-mb hide-m" data-act="tbMenu" data-m="align" title="Alinhamento e recuo">${I('al')}<i class="ik-cv">▼</i></button><button class="tb hide-m" data-cmd="insertUnorderedList" title="Lista">${I('ul')}</button><button class="tb hide-m" data-cmd="insertOrderedList" title="Lista numerada">${I('ol')}</button>
+    <span class="sep hide-m"></span><button class="tb ik-mb hide-m" data-act="tbMenu" data-m="align" title="Alinhamento e recuo">${I('al')}<i class="ik-cv">▼</i></button><button class="tb hide-m tb-x" data-cmd="insertUnorderedList" title="Lista">${I('ul')}</button><button class="tb hide-m tb-x" data-cmd="insertOrderedList" title="Lista numerada">${I('ol')}</button>
     <span class="sep"></span>
     <button class="tb ik-mb" data-act="tbMenu" data-m="ins" title="Inserir imagem, cena, caixa, menção">${I('plus')}<span class="ik-tl">Inserir</span><i class="ik-cv">▼</i></button>
     <button class="tb ik-mb" id="tbCmt" data-act="tbMenu" data-m="rev" title="Comentários, versões">${I('check')}<span class="ik-tl">Revisar</span><i class="ik-cv">▼</i></button>
     <button class="tb ik-mb" data-act="tbMenu" data-m="view" title="Réguas, foco, notas, impressão">${I('eye')}<span class="ik-tl">Exibir</span><i class="ik-cv">▼</i></button>
     <span class="sp"></span>
-    <button class="tb hide-m" data-act="findOpen" title="Localizar e substituir (Ctrl+F)">${I('search')}</button><button class="tb hide-m" data-act="notes" title="Notas e comentários">${I('notes')}</button>
+    <button class="tb" data-act="focusMode" title="Modo foco: só o texto na tela" aria-label="Modo foco">${I('focus')}</button><button class="tb hide-m" data-act="findOpen" title="Localizar e substituir (Ctrl+F)">${I('search')}</button><button class="tb hide-m" data-act="notes" title="Notas e comentários">${I('notes')}</button>
    </div>
    <div class="stage"><div class="scroller" id="scroller">
     <article class="paper" id="paper">
@@ -194,7 +194,9 @@ ACT.chAdd=async el=>{
  const t=$('#chtitle');if(t){t.focus();t.select()}
 };
 ACT.notes=()=>$('#notes').classList.toggle('open');
-ACT.focusMode=()=>document.body.classList.toggle('focus');
+ACT.focusMode=()=>{const on=document.body.classList.toggle('focus');$('#focX')&&$('#focX').remove();if(!on)return;closeSide();const n=$('#notes');if(n)n.classList.remove('open');
+ document.body.insertAdjacentHTML('beforeend','<button id="focX" data-act="focusMode">Sair do foco</button>');const pg=$('#page');if(pg&&!isPhone())pg.focus({preventScroll:true})};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focus')&&!$('.ov')&&!IKM)ACT.focusMode()});
 function updateCounts(){
  const page=$('#page');if(!page)return;const t=page.innerText||'';const w=countWords(t);
  $('#cnt').textContent=`${fmtN(w)} palavras · ${fmtN(t.replace(/\s/g,'').length)} caracteres · ~${Math.max(1,Math.round(w/230))} min de leitura`;
