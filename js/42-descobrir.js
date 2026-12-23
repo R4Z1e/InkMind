@@ -16,7 +16,7 @@ function socBuild(docs){const R={},C={},hid={},mine={re:{},cm:{}};
  for(const {id:u,D} of docs){if(D.hc)for(const c in D.hc)if(D.hc[c])hid[u+'|'+c]=1;
   if(u===S.uid)mine.has=1;
   for(const k in D.re||{}){const e=D.re[k];if(!e||k.startsWith(u+'__'))continue;const r=R[k]=R[k]||{l:0,n:0,sum:0,by:[]};if(e.l)r.l++;const s=nInt(e.s,1,5);if(s){r.n++;r.sum+=s}if(e.l||s)r.by.push({u,l:e.l?1:0,s,t:+e.t||0});if(u===S.uid)mine.re[k]=e}
-  for(const c in D.cm||{}){const e=D.cm[c];if(!e||!e.k||!e.x)continue;(C[e.k]=C[e.k]||[]).push({id:c,u,x:String(e.x).slice(0,800),t:+e.t||0})}}
+  for(const c in D.cm||{}){const e=D.cm[c];if(!e||!e.k||!e.x)continue;(C[e.k]=C[e.k]||[]).push({id:c,u,x:String(e.x).slice(0,800),t:+e.t||0,...(typeof e.c==='string'?{c:e.c}:{}),...(typeof e.q==='string'&&e.q?{q:e.q.slice(0,240),n:+e.n||0}:{})})}}
  for(const k in C)C[k].sort((a,b)=>b.t-a.t);S.soc={R,C,hid,mine}}
 const socOf=p=>{const k=pubK(p),r=(S.soc&&S.soc.R[k])||{l:0,n:0,sum:0},c=cmtsOf(p).length;return{l:r.l,n:r.n,avg:r.n?r.sum/r.n:0,c,pop:r.l+r.n+c}};
 const cmtsOf=p=>((S.soc&&S.soc.C[pubK(p)])||[]).filter(c=>!isBlocked(c.u)&&!S.soc.hid[p.owner+'|'+c.id]&&!S.hidden.has('cm__'+c.u+'__'+c.id));
@@ -94,7 +94,7 @@ function exBanner(all){const b=$('#exBan');if(!b||b.dataset.ok)return;b.dataset.
 const pubFind=(o,id)=>(S.pubs||[]).find(x=>x.owner===o&&x.id===id);
 ACT.pubOpen=async el=>{const {o,id}={...el.dataset};await loadPubs();const p=pubFind(o,id);if(!p)return toast('Esta publicação não está mais disponível.','err');renderBook(p)};
 function starsHTML(v,edit){return `<span class="stars ${edit?'edt':''}" ${edit?'role="group" aria-label="Sua nota"':`role="img" aria-label="${nf1(v)} de 5"`}>${[1,2,3,4,5].map(i=>edit?`<button data-act="rate" data-s="${i}" class="${i<=v?'on':''}" aria-label="${i} de 5" aria-pressed="${i===v}">${I('star')}</button>`:`<i class="${i<=Math.round(v)?'on':''}">${I('star')}</i>`).join('')}</span>`}
-async function renderBook(p){S.BK=p;S.P=null;const k=S.env==='studio'||!ENVN[S.env]?(S.env='discover'):S.env,mine=p.owner===S.uid,rpg=p.kind==='rpg',lb=libGet(p.owner,p.id),s=socOf(p);
+async function renderBook(p){S.BK=p;S.BKT=null;S.P=null;const k=S.env==='studio'||!ENVN[S.env]?(S.env='discover'):S.env,mine=p.owner===S.uid,rpg=p.kind==='rpg',lb=libGet(p.owner,p.id),s=socOf(p);
  $('#app').innerHTML=`<div class="home env-book ${rpg?'env-rpg':''}">${envHead(k)}<div class="homewrap"><button class="btn ghost sm au-back" data-act="envBack">${I('back')} ${ENVN[k]}</button>
   <section class="bk">${coverHTML(p,'bkcov')}<div class="bk-t"><h1>${esc(p.title)}</h1><p class="bk-by">por <button class="lnk" data-act="authorOpen" data-o="${esc(p.owner)}">${esc(p.author||'Autor desconhecido')}</button></p>
    <p class="bk-m">${[rpg?'Campanha de RPG':'',p.genre,PUB_ST[p.st],(p.chapters||0)+' '+(rpg?(p.chapters===1?'seção':'seções'):(p.chapters===1?'capítulo':'capítulos')),fmtK(p.words||0)+' palavras'].filter(Boolean).map(esc).join(' · ')} ${ageTag(p)}</p>
@@ -106,21 +106,23 @@ async function renderBook(p){S.BK=p;S.P=null;const k=S.env==='studio'||!ENVN[S.e
   <div class="bk-2"><section id="bkCm"></section><section id="bkToc">${secH(rpg?'Seções':'Capítulos')}<p class="muted small">Carregando…</p></section></div></div></div>`;
  $('.home').scrollTop=0;bkDraw();onPeersChange();
  let book=null;try{const d=await S.db.doc(`pubs/${p.owner}/books/${p.id}`).get();book=d.exists?d.data():null}catch{}
- const t=$('#bkToc');if(!t||S.BK!==p)return;const toc=(book&&book.toc)||[];
+ const t=$('#bkToc');if(!t||S.BK!==p)return;const toc=(book&&book.toc)||[];S.BKT=toc;if(cmtsOf(p).some(c=>c.c)&&!($('#cmX')&&$('#cmX').value))bkDraw();
  t.innerHTML=secH(rpg?'Seções':'Capítulos',`Publicado em ${new Date(pub0(p)).toLocaleDateString('pt-BR')}${p.at0&&p.updatedAt-p.at0>36e5?' · atualizado em '+new Date(p.updatedAt).toLocaleDateString('pt-BR'):''}`)+(toc.length?`<ol class="toc">${toc.map((c,i)=>`${c.part?`<li class="tp">${esc(c.part)}</li>`:''}<li><button data-act="bkCh" data-i="${i}"><span>${i+1}</span>${esc(c.title)}</button></li>`).join('')}</ol>`:'<p class="muted">Sem capítulos.</p>')}
 function bkDraw(){const p=S.BK;if(!p||!$('#bkSt'))return;const s=socOf(p),me=socMe(p),mine=p.owner===S.uid,can=!mine&&!VISITOR()&&S.backend==='cloud';
  $('#bkSt').innerHTML=(s.n?`${starsHTML(s.avg)}<b>${nf1(s.avg)}</b><span>${s.n} ${s.n===1?'avaliação':'avaliações'}</span>`:'<span>Ainda sem avaliações</span>')+(s.l?`<span>· ${s.l} ${s.l===1?'curtida':'curtidas'}</span>`:'');
  const lk=$('#bkLike');if(lk){lk.innerHTML=I('like')+(me.l?' Curtido':' Curtir');lk.classList.toggle('on',!!me.l);lk.setAttribute('aria-pressed',!!me.l)}
  const lb=$('#bkLib');lb.innerHTML=I('shelf')+(libGet(p.owner,p.id)?' Na biblioteca':' Guardar');
- const cs=cmtsOf(p),A=S.authors||{};
+ const cs=cmtsOf(p);
  $('#bkCm').innerHTML=(can?`<div class="myrate"><b>${me.s?'Sua nota':'O que você achou?'}</b>${starsHTML(nInt(me.s,1,5),true)}${me.s?'<button class="btn sm ghost" data-act="rate" data-s="0">Tirar nota</button>':''}</div>`:'')+secH(cs.length?`${cs.length} ${cs.length===1?'comentário':'comentários'}`:'Comentários')+
   (VISITOR()?'<p class="muted small">Crie uma conta grátis para comentar.</p>':S.backend==='cloud'?`<form id="cmF"><textarea id="cmX" rows="2" maxlength="800" placeholder="${mine?'Responda aos leitores':'Conte o que achou, sem spoiler do final'}" aria-label="Seu comentário"></textarea><button class="btn primary" type="submit">Comentar</button></form>`:'')+
-  (cs.length?`<ul class="cms">${cs.slice(0,S.cmAll?999:20).map(c=>{const a=A[c.u]||{};return `<li><span class="au-i" style="${/^#[0-9a-f]{3,8}$/i.test(a.color||'')?'background:'+a.color:''}">${esc(a.emoji||(a.name||'?')[0].toUpperCase())}</span><div class="grow"><p class="cm-h"><b>${esc(a.name||'Leitor')}</b>${c.u===p.owner?'<span class="pill">autor</span>':''}<small>${esc(modWhen(c.t))}</small></p><p>${esc(c.x)}</p></div>${S.uid?`<button class="bk-m2" data-act="cmMenu" data-u="${esc(c.u)}" data-c="${esc(c.id)}" aria-label="Opções do comentário">${I('more')}</button>`:''}</li>`}).join('')}</ul>${cs.length>20&&!S.cmAll?'<button class="btn" data-act="cmAllB">Ver todos</button>':''}`:'<p class="muted">Nenhum comentário ainda.</p>');
- const f=$('#cmF');if(f)f.onsubmit=async e=>{e.preventDefault();const x=$('#cmX').value.trim();if(!x||!socCan('comentar'))return;const n=Object.values(S.soc.C).flat().filter(c=>c.u===S.uid);if(n.filter(c=>Date.now()-c.t<6e4).length>=4)return toast('Espere um minuto antes de comentar de novo.');if(n.length>=400)return toast('Você chegou ao limite de comentários. Apague algum antigo.','err');
-  const id=uid(),c={k:pubK(p),x:x.slice(0,800),t:Date.now()};f.querySelector('button').disabled=true;try{await socWrite({cm:{[id]:c}});(S.soc.C[c.k]=S.soc.C[c.k]||[]).unshift({id,u:S.uid,x:c.x,t:c.t});bkDraw();toast('Comentário publicado')}catch(er){console.warn(er);f.querySelector('button').disabled=false;toast('Não consegui publicar agora.','err')}}}
+  (cs.length?`<ul class="cms">${cs.slice(0,S.cmAll?999:20).map(c=>{const i=c.c&&S.BKT?S.BKT.findIndex(t=>t.id===c.c):-1;return cmLi(c,p,i>=0?`<button class="lnk cm-at" data-act="bkCh" data-i="${i}">no capítulo ${i+1}</button>`:'')}).join('')}</ul>${cs.length>20&&!S.cmAll?'<button class="btn" data-act="cmAllB">Ver todos</button>':''}`:'<p class="muted">Nenhum comentário ainda.</p>');
+ const f=$('#cmF');if(f)f.onsubmit=async e=>{e.preventDefault();const bt=f.querySelector('button');bt.disabled=true;if(await cmPost(p,$('#cmX').value))bkDraw();else bt.disabled=false}}
+/* grava um comentário; ex = {c: capítulo, q: trecho, n: ocorrência} quando vem do leitor */
+async function cmPost(p,x,ex={}){x=String(x||'').trim();if(!x||!socCan('comentar'))return false;if(!S.soc)await loadPubs();const n=Object.values(S.soc.C).flat().filter(c=>c.u===S.uid);if(n.filter(c=>Date.now()-c.t<6e4).length>=4){toast('Espere um minuto antes de comentar de novo.');return false}if(n.length>=400){toast('Você chegou ao limite de comentários. Apague algum antigo.','err');return false}
+ const id=uid(),c={k:pubK(p),x:x.slice(0,800),t:Date.now(),...(ex.c?{c:ex.c}:{}),...(ex.q?{q:String(ex.q).slice(0,240),n:ex.n||0}:{})};try{await socWrite({cm:{[id]:c}});const {k,...r}=c;(S.soc.C[k]=S.soc.C[k]||[]).unshift({id,u:S.uid,...r});toast('Comentário publicado');return true}catch(er){console.warn(er);toast('Não consegui publicar agora.','err');return false}}
 ACT.cmAllB=()=>{S.cmAll=1;bkDraw()};
-ACT.rate=async el=>{const p=S.BK;if(!p||!socCan('avaliar'))return;const w=reactSet(p,{s:+el.dataset.s});bkDraw();await w};
-ACT.bkLike=async()=>{const p=S.BK;if(!p||!socCan('curtir'))return;const w=reactSet(p,{l:socMe(p).l?0:1});bkDraw();await w};
+ACT.rate=async el=>{const p=socP();if(!p||!socCan('avaliar'))return;const w=reactSet(p,{s:+el.dataset.s});bkDraw();await w};
+ACT.bkLike=async()=>{const p=socP();if(!p||!socCan('curtir'))return;const w=reactSet(p,{l:socMe(p).l?0:1});bkDraw();await w};
 ACT.bkLib=async()=>{await libToggle(S.BK);bkDraw()};
 async function ageOK(p){if(p.age!=='18'||p.owner===S.uid||S.prefs.age18)return true;const v=await modal({title:'Conteúdo para maiores de 18 anos',body:'<p style="margin-top:0">O autor classificou esta obra como imprópria para menores de 18 anos.</p>',actions:[{label:'Voltar'},{label:'Tenho 18 anos ou mais',cls:'primary',value:'ok'}]});if(v!=='ok')return false;S.prefs.age18=1;savePrefs();return true}
 ACT.bkRead=async()=>{const p=S.BK,l=libGet(p.owner,p.id);if(await ageOK(p))renderReader(p.owner,p.id,l?l.i||0:0)};
@@ -128,7 +130,7 @@ ACT.bkCh=async el=>{const p=S.BK,i=+el.dataset.i;if(await ageOK(p))renderReader(
 ACT.bkPlay=async()=>{if(await ageOK(S.BK))openTable(S.BK.id,{fromExplore:true})};
 ACT.bkMore=el=>{const p=S.BK;if(p.owner===S.uid)return ikMenu(el,[{i:I('pen'),t:'Abrir no Estúdio',run:()=>S.projects.some(x=>x.id===p.id)?openProject(p.id):toast('Este projeto não está nesta conta.')}],{title:p.title});moreMenu(el,{type:'pub',id:p.id,owner:p.owner,ownerName:p.author,title:p.title})};
 ACT.tagGo=async el=>{const t=el.dataset.t;S.env='discover';S.exF=F0();S.exQ='#'+t;S.exN=0;await renderExplore()};
-ACT.cmMenu=el=>{const p=S.BK,{u,c:id}={...el.dataset},c=cmtsOf(p).find(x=>x.id===id&&x.u===u);if(!c)return;const its=[],nm=((S.authors||{})[u]||{}).name||'Leitor';
+ACT.cmMenu=el=>{const p=socP(),{u,c:id}={...el.dataset},c=cmtsOf(p).find(x=>x.id===id&&x.u===u);if(!c)return;const its=[],nm=((S.authors||{})[u]||{}).name||'Leitor';
  if(u===S.uid)its.push({i:I('trash'),t:'Apagar meu comentário',run:async()=>{try{await socWrite({cm:{[id]:null}});S.soc.C[pubK(p)]=S.soc.C[pubK(p)].filter(x=>x!==c);bkDraw()}catch{toast('Não consegui apagar agora.','err')}}});
  else{if(p.owner===S.uid)its.push({i:I('eye'),t:'Esconder no meu livro',d:'Ninguém mais vê',run:async()=>{try{await socWrite({hc:{[id]:1}});S.soc.hid[S.uid+'|'+id]=1;bkDraw()}catch{toast('Não consegui esconder agora.','err')}}});
   its.push({i:I('flag'),t:'Denunciar',run:()=>reportDlg({type:'cm',id,owner:u,ownerName:nm,title:'Comentário: '+c.x.slice(0,90)})},{i:I('ban'),t:'Bloquear '+nm,run:()=>{blockUser(u,nm);bkDraw()}})}

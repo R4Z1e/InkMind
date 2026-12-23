@@ -53,6 +53,9 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `js/41-icones.js` | Ícones padronizados: troca os emojis da interface pelos ícones de traço (nunca os do conteúdo) |
 | `js/42-descobrir.js` | Vitrine (Descobrir e Livros): pesquisa, filtros, ordem, recomendações; página do livro; curtidas, notas e comentários (cada pessoa grava só em `pubs/{uid}.re` e `.cm`); situação, classificação e tags da publicação (`p.pub`) |
 | `js/43-painel.js` | Painel principal do Estúdio (continue criando, seus espaços, atividade recente), Meus mundos, notificações e configurações |
+| `js/44-leitor.js` | Página de leitura: sumário, aparência, marcadores, histórico, posição, comentários de capítulo e de trecho |
+| `js/45-estudio.js` | Editor: barra do projeto, painéis que recolhem, modo foco, estado de salvamento (`saveState`) e estatísticas |
+| `js/46-contexto.js` | Painel da história ao lado do texto: personagens, lugares, cronologia, universo, anotações e referências (lê e grava em `p.codex`) |
 | `js/lib/spell-worker.js` | Leitor dos dicionários (Web Worker), gerado de `tools/spell-worker-src.js` |
 | `dict/` | Dicionários baixáveis (`*.trie.gz`) e suas licenças (`dict/LEIA-ME.md`) |
 | `js/99-inicio.js` | Inicialização (sempre por último) |

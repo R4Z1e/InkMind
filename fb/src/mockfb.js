@@ -114,7 +114,7 @@ export const F = {
   async getDocFromCache(ref) { return F.getDoc(ref); },
   async getDocsFromCache(q) { return F.getDocs(q); },
   async waitForPendingWrites() { await 0; },
-  async setDoc(ref, data, opts) { data = strip(data); validate(data); mockRule(read(ref.path) ? 'update' : 'create', ref.path, opts && opts.merge ? deepMerge(read(ref.path), data) : data, read(ref.path)); write(ref.path, opts && opts.merge ? deepMerge(read(ref.path), data) : clone(data)); },
+  async setDoc(ref, data, opts) { if (window.MOCK_SLOW) await new Promise(r => setTimeout(r, window.MOCK_SLOW)); if (window.MOCK_FAIL && ref.path.includes(window.MOCK_FAIL)) throw Object.assign(new Error('falha de teste'), { code: 'unavailable' }); data = strip(data); validate(data); mockRule(read(ref.path) ? 'update' : 'create', ref.path, opts && opts.merge ? deepMerge(read(ref.path), data) : data, read(ref.path)); write(ref.path, opts && opts.merge ? deepMerge(read(ref.path), data) : clone(data)); },
   async updateDoc(ref, ...args) {
     const cur = read(ref.path); const before = clone(cur); if (!cur) throw fsErr('not-found', 'No document to update: ' + ref.path);
     for (let i = 0; i < args.length; i += 2) {

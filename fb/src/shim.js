@@ -45,7 +45,13 @@ export function install(cfg, F0) {
      a confirmação do servidor nas gravações — o Firestore guarda e envia sozinho quando a internet volta */
   const OFF = () => typeof navigator !== 'undefined' && navigator.onLine === false;
   const NOSNAP = ref => ({ id: ref && ref.id, exists: () => false, data: () => undefined, metadata: { fromCache: true } });
-  const ack = p => { p.catch(e => console.warn('[inkmind] gravação', e && (e.code || e.message) || e)); return OFF() ? Promise.resolve() : Promise.race([p, new Promise(r => setTimeout(r, 8000))]); };
+  /* v49: o app deixa de esperar depois de 8 s (ou sem internet), mas a gravação continua "sem confirmação" até o servidor
+     responder. INK.sync conta essas gravações, para a tela nunca dizer "Salvo" antes da hora. */
+  const late = new Set(); let lateErr = null;
+  const ack = p => { const it = { t: Date.now() }; let done = false;
+    p.then(() => { done = true; late.delete(it); }, e => { done = true; if (late.delete(it)) lateErr = { code: e && e.code || 'erro', t: Date.now() }; console.warn('[inkmind] gravação', e && (e.code || e.message) || e); });
+    if (OFF()) { late.add(it); return Promise.resolve(); }
+    return Promise.race([p, new Promise(r => setTimeout(() => { if (!done) late.add(it); r(); }, window.INK_ACK || 8000))]); };
   const F = Object.assign({}, F0, {
     getDoc: async (...a) => { if (OFF() && F0.getDocFromCache) { try { return await F0.getDocFromCache(...a); } catch { return NOSNAP(a[0]); } } const s = await F0.getDoc(...a); bump('r', srvN(s)); return s; },
     getDocs: async (...a) => { if (OFF() && F0.getDocsFromCache) { try { return await F0.getDocsFromCache(...a); } catch {} } const s = await F0.getDocs(...a); bump('r', srvN(s) ? Math.max(1, s.docs.length) : 0); return s; },
@@ -349,6 +355,7 @@ ${up ? '<div class="ft"><a id="ilBack">Voltar sem criar conta</a><br><span>“J�
   };
   window.INK = {
     get usage() { return { today: { ...use }, session: { ...sess } }; },
+    get sync() { return { n: late.size, err: lateErr }; }, syncClear() { lateErr = null; },
     mode: 'firebase', DEL,
     get user() { return state.user; },
     get isAnon() { return !!(state.user && state.user.isAnonymous); },

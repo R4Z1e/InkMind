@@ -37,7 +37,7 @@ const RENDER={};
 /* ---------- ESCREVER ---------- */
 RENDER.write=async()=>{
  const p=P(),rpg=p.type==='rpg';
- $('#view').innerHTML=`<div class="write">
+ $('#view').innerHTML=`<div class="edw">${edBar()}<div class="write" id="edWr">
   <aside class="side" id="side">
    <div class="side-h"><b>Estrutura</b><span class="sp"></span><button class="btn sm" data-act="fAdd" title="Nova pasta">${I('folder')}</button><button class="btn sm primary" data-act="chAdd">${I('plus')}${rpg?'Seção':'Capítulo'}</button><button class="btn sm ghost show-m" data-act="side">×</button></div>
    <div class="tree" id="tree"></div>
@@ -46,8 +46,6 @@ RENDER.write=async()=>{
   <div class="scrim" id="scrim" data-act="side"></div>
   <section class="ed">
    <div class="toolbar" id="tb">
-    <button class="tb show-m" data-act="side" title="Capítulos">${I('menu')}</button>
-    <button class="tb" data-cmd="undo" title="Desfazer (Ctrl+Z)">${I('undo')}</button><button class="tb" data-cmd="redo" title="Refazer (Ctrl+Y)">${I('redo')}</button><span class="sep"></span>
     <select id="blk" class="hide-m" title="Estilo do bloco"><option value="p">Parágrafo</option><option value="h2">Título</option><option value="h3">Subtítulo</option><option value="blockquote">Citação</option></select>
     <button class="tb txt" data-cmd="bold" title="Negrito (Ctrl+B)">B</button><button class="tb txt" data-cmd="italic" title="Itálico (Ctrl+I)" style="font-style:italic">I</button><button class="tb txt hide-m" data-cmd="underline" title="Sublinhado (Ctrl+U)" style="text-decoration:underline">U</button><button class="tb txt hide-m tb-x" data-cmd="strikeThrough" title="Tachado" style="text-decoration:line-through">S</button>
     <span class="sep hide-m"></span><button class="tb ik-mb hide-m" id="tbCol" data-act="tbMenu" data-m="color" title="Cor do texto"><span class="ik-A">A<i class="bar"></i></span><i class="ik-cv">▼</i></button><button class="tb ik-mb hide-m" id="tbHl" data-act="tbMenu" data-m="hl" title="Realce (marca-texto)"><span class="ik-A">${I('hl')}<i class="bar"></i></span><i class="ik-cv">▼</i></button><button class="tb ik-mb ik-aa" data-act="tbMenu" data-m="fmt" title="Mais formatação: sobrescrito, maiúsculas…">Aa<i class="ik-cv">▼</i></button>
@@ -57,7 +55,7 @@ RENDER.write=async()=>{
     <button class="tb ik-mb" id="tbCmt" data-act="tbMenu" data-m="rev" title="Comentários, versões">${I('check')}<span class="ik-tl">Revisar</span><i class="ik-cv">▼</i></button>
     <button class="tb ik-mb" data-act="tbMenu" data-m="view" title="Réguas, foco, notas, impressão">${I('eye')}<span class="ik-tl">Exibir</span><i class="ik-cv">▼</i></button>
     <span class="sp"></span>
-    <button class="tb" data-act="focusMode" title="Modo foco: só o texto na tela" aria-label="Modo foco">${I('focus')}</button><button class="tb hide-m" data-act="findOpen" title="Localizar e substituir (Ctrl+F)">${I('search')}</button><button class="tb hide-m" data-act="notes" title="Notas e comentários">${I('notes')}</button>
+    <button class="tb hide-m" data-act="findOpen" title="Localizar e substituir (Ctrl+F)">${I('search')}</button>
    </div>
    <div class="stage"><div class="scroller" id="scroller">
     <article class="paper" id="paper">
@@ -68,8 +66,8 @@ RENDER.write=async()=>{
    <footer class="ed-f"><span id="cnt">0 palavras</span><span class="sp"></span><button class="btn sm" id="toBook" data-act="toBook" style="display:none">Mover para o livro →</button>
     <label class="row" style="gap:6px">Status <select id="chst">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></footer>
   </section>
-  <aside class="notes" id="notes"><div class="in"><div class="row"><div class="seg nseg"><button data-nt="notes" class="on">📝 Notas</button><button data-nt="cmts">💬 Comentários <b id="cmN"></b></button></div><span class="sp"></span><button class="btn sm ghost" data-act="notes">×</button></div><div id="ntNotes" class="ntp"><p class="small muted" style="margin:0">Ideias, pendências, pistas — não aparecem na exportação.</p><textarea id="notesTa" placeholder="Anote aqui…"></textarea></div><div id="ntCmts" class="ntp" style="display:none"></div></div></aside>
- </div>`;
+  <aside class="notes" id="notes"><div class="in"><div class="hx-tabs"><div class="nseg" role="group" aria-label="Painel da história"><button data-nt="ctx">História</button><button data-nt="notes">Notas</button><button data-nt="refs">Referências</button><button data-nt="cmts">Comentários <b id="cmN"></b></button></div><button class="hx-x" data-act="notes" aria-label="Fechar painel">${I('close')}</button></div><div id="ntCtx" class="ntp"></div><div id="ntNotes" class="ntp" style="display:none"><label class="hx-l" for="notesTa">Deste capítulo</label><textarea id="notesTa" placeholder="Ideias, pendências, pistas"></textarea><div id="hxN"></div></div><div id="ntRefs" class="ntp" style="display:none"></div><div id="ntCmts" class="ntp" style="display:none"></div></div></aside>
+ </div></div>`;
  applyEditorStyle();bindEditor();renderChList();bindTreeDnD();
  if(S.cid)await openChapter(S.cid,true);else showNoChapter();
 };
@@ -199,7 +197,7 @@ ACT.focusMode=()=>{const on=document.body.classList.toggle('focus');$('#focX')&&
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focus')&&!$('.ov')&&!IKM)ACT.focusMode()});
 function updateCounts(){
  const page=$('#page');if(!page)return;const t=page.innerText||'';const w=countWords(t);
- $('#cnt').textContent=`${fmtN(w)} palavras · ${fmtN(t.replace(/\s/g,'').length)} caracteres · ~${Math.max(1,Math.round(w/230))} min de leitura`;
+ $('#cnt').innerHTML=edStats(w,t);
  const c=P().chapters.find(x=>x.id===S.cid);if(c&&c.words!==w){c.words=w;const li=$(`.ch[data-id="${S.cid}"] .w`);if(li)li.textContent=fmtK(w)}
 }
 const scheduleSave=debounce(()=>saveChapterNow(),1100);
@@ -223,7 +221,7 @@ function bindEditor(){
  page.addEventListener('input',markDirty);
  ['keyup','mouseup','focus'].forEach(ev=>page.addEventListener(ev,()=>{saveSel();syncToolbar()}));
  page.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();flushChapter();toast('Salvo')}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveAsk()}
  });
  page.addEventListener('paste',async e=>{
   const cd=e.clipboardData;if(!cd)return;
@@ -380,14 +378,14 @@ async function editEntry(id){
   },
   actions:[...(isNew?[]:[{label:I('trash')+' Excluir',cls:'danger',value:'del'},{label:'Inserir no capítulo',value:'ins',onClick:ov=>{ov._sync();return 'ins'}}]),{label:'Cancelar'},{label:'Salvar',cls:'primary',onClick:ov=>{ov._sync();return 'save'}}]});
  if(!res)return;
- if(res==='del'){if(!await confirmDlg(`Excluir a ficha “${esc(e.name)}”?`))return;p.codex=p.codex.filter(x=>x.id!==e.id);saveProject();RENDER.codex();return}
+ if(res==='del'){if(!await confirmDlg(`Excluir a ficha “${esc(e.name)}”?`))return;p.codex=p.codex.filter(x=>x.id!==e.id);saveProject();cxDone();return}
  return finishEntry(e,isNew,res);
 }
 function finishEntry(e,isNew,res){
  e.name=(e.name||'').trim()||'Sem nome';e.attrs=e.attrs.filter(a=>a[0]||a[1]);
  const p=P();const i=p.codex.findIndex(x=>x.id===e.id);if(i>=0)p.codex[i]=e;else p.codex.unshift(e);saveProject();
  if(res==='ins'){showView('write').then(()=>{savedRange=null;insertHTML(statblockHTML(e)+'<p><br></p>');toast('Ficha inserida no fim do capítulo')});return}
- RENDER.codex();toast('Ficha salva');
+ cxDone(e);toast('Ficha guardada');
 }
 
 /* ---------- DADOS ---------- */

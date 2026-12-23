@@ -197,16 +197,18 @@ async function runQ(key){
  const q=WQ[key];q.running=true;setStatus('saving');
  while(q.has){
   const v=q.val;q.has=false;
-  try{await Store.put(key,v)}
+  try{await Store.put(key,v);q.fail=0}
   catch(e){
    let tries=0;
-   if(e&&e.code==='unavailable'&&tries++<1){await sleep(600+Math.random()*800);try{await Store.put(key,v);continue}catch(e2){e=e2}}
+   if(e&&e.code==='unavailable'&&tries++<1){await sleep(600+Math.random()*800);try{await Store.put(key,v);q.fail=0;continue}catch(e2){e=e2}}
    console.warn('save',key,e);
    const msg=(e&&(e.code==='invalid_argument'))?'Este conteúdo ficou grande demais para salvar (limite ~250 KB por capítulo). Divida o capítulo ou use imagens da Galeria.'
     :(e&&e.code==='quota_exceeded')?'Espaço de armazenamento cheio. Exclua projetos antigos.'
     :(e&&e.name==='QuotaExceededError')?'O armazenamento do navegador encheu. Use imagens menores ou exporte um backup.'
-    :'Não foi possível salvar agora. Tentaremos de novo na próxima alteração.';
-   toast(msg,'err');setStatus('err');q.running=false;return;
+    :'Não foi possível salvar agora. O Inkmind vai tentar de novo; o texto continua nesta tela.';
+   const hard=!!(e&&(e.code==='invalid_argument'||e.code==='quota_exceeded'||e.name==='QuotaExceededError'));
+   if(!q.fail)toast(msg,'err');q.fail=(q.fail||0)+1;q.hard=hard;q.msg=msg;q.running=false;setStatus('err');
+   if(!hard)setTimeout(()=>{if(q.fail&&!q.running){q.has=true;runQ(key)}},Math.min(3e5,15e3*2**(q.fail-1)));return;
   }
  }
  q.running=false;
@@ -217,7 +219,7 @@ function setStatus(s){
  el.classList.toggle('saving',s==='saving');el.classList.toggle('err',s==='err');
  el.innerHTML='<span class="d"></span>'+(s==='saving'?'Salvando…':s==='err'?'Erro ao salvar':(VISITOR()?'Visitante':S.backend==='cloud'?'Salvo na nuvem':(lsOK?'Salvo neste navegador':'Sem armazenamento')));
 }
-const saveProject=debounce(()=>{const p=P();if(!p)return;p.updatedAt=Date.now();queueWrite('p_'+p.id,p);const i=S.projects.findIndex(x=>x.id===p.id);if(i>=0)S.projects[i]=clone(p)},700);
+let saveProject=debounce(()=>{const p=P();if(!p)return;p.updatedAt=Date.now();queueWrite('p_'+p.id,p);const i=S.projects.findIndex(x=>x.id===p.id);if(i>=0)S.projects[i]=clone(p)},700);
 function savePrefs(){queueWrite('prefs',S.prefs)}
 
 /* ============ imagens e arquivos ============ */

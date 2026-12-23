@@ -474,7 +474,7 @@ async def t_offline_rascunhos(b):
     cid = await a.evaluate('S.cid')
     await c.ctx.set_offline(True); await a.wait_for_timeout(300)
     if os.environ.get('SHOTS'): await a.wait_for_timeout(300); await a.screenshot(path='/tmp/off1.png')
-    check(await a.locator('#offBanner').count() == 1 and 'Sem internet' in await a.evaluate("$('#status').innerText"), 'aviso de sem internet aparece')
+    check(await a.locator('#offBanner').count() == 1 and 'Sem conexão' in await a.evaluate("$('#status').innerText"), 'aviso de sem internet aparece')
     await type_in(a, ' Frase escrita sem internet.', 1800); await a.evaluate('flushWrites()'); await a.wait_for_timeout(400)
     j = await a.evaluate("Object.keys(offJ.load().e)")
     cloud = await a.evaluate(f"_offGet('c_{cid}').then(d=>d&&d.html||'')")
@@ -629,7 +629,7 @@ async def t_ambientes(b):
     await a.click('[data-act=envBack]'); await a.wait_for_selector('.bk'); await a.click('[data-act=envBack]'); await a.wait_for_selector('#exRead'); check('Capítulo 2 de 2' in await a.inner_text('#exRead'), 'Livros mostra Continuar lendo no capítulo certo')
     await a.evaluate('flushWrites&&flushWrites()'); await a.wait_for_timeout(900); await a.reload(wait_until='domcontentloaded'); await a.wait_for_selector('.home', timeout=20000)
     await a.click('.hnav [data-k=library]'); await a.wait_for_selector('#lbRead .rdrow'); check('Fogo e Cinzas' in await a.inner_text('#lbRead'), 'Biblioteca guarda a leitura na conta (continua depois de recarregar)')
-    await a.click('#lbRead .rdrow'); await a.wait_for_selector('#rdCh'); await a.wait_for_timeout(600); check(await a.evaluate('RD.idx') == 1, 'reabre no capítulo em que parou'); await a.click('[data-act=envBack]'); await a.wait_for_selector('#lbRead')
+    await a.click('#lbRead .rdrow'); await a.wait_for_selector('#rdT'); await a.wait_for_timeout(600); check(await a.evaluate('RD.idx') == 1, 'reabre no capítulo em que parou'); await a.click('[data-act=envBack]'); await a.wait_for_selector('#lbRead')
     await a.click('.hnav [data-k=community]'); await a.wait_for_selector('#cmAut .au'); await a.click('#cmAut [data-act=follow]'); await a.click('.hnav [data-k=community]'); await a.wait_for_selector('#cmBody .shelf .book'); check('Fogo e Cinzas' in await a.inner_text('#cmBody .shelf'), 'seguir um autor traz as publicações dele')
     await a.click('#cmAut .au-m'); await a.wait_for_selector('.au-top'); check('marina' in await a.inner_text('.au-top') and await a.locator('.shelf .book').count() == 1, 'página do autor com as obras')
     await a.click('.hnav [data-k=rpg]'); await a.wait_for_selector('#mesas .vh [data-act=joinByCode]'); check(await a.locator('#exMesas').count() == 1 and await a.locator('.lr').count() == 5, 'RPG reúne campanhas, mesas, código e Aprender')
@@ -667,6 +667,50 @@ async def t_vitrine(b):
       await a.evaluate("document.querySelectorAll('.ov').forEach(x=>x.remove())"); await a.evaluate(f"envGo('{k}'),0"); await a.wait_for_timeout(700); w = await a.evaluate("[$('.home').scrollWidth,innerWidth]"); check(w[0] <= w[1], f'{k} cabe em 360 px ({w})')
     c.no_errors()
 
+async def t_leitor(b):
+  async with Ctx(b) as c:
+    m = await c.user('marina'); await new_project(m, 'book', 'Marés'); fr = 'O farol apagou antes da maré. Ninguém viu quem subiu a escada. '
+    await m.evaluate("""async f=>{const p=P();p.pub={st:'andamento',age:'L',tags:[]};const h='<p>'+Array(14).fill(f.repeat(4)).join('</p><p>')+'</p>';$('#page').innerHTML=h;markDirty();await flushChapter();await ACT.chAdd();$('#page').innerHTML='<p>Segundo capítulo.</p>';markDirty();await flushChapter();flushWrites();await publishProject()}""", fr); await m.wait_for_timeout(700)
+    a = await c.user('pedro'); await a.evaluate("envGo('books'),0"); await a.click('#exList .book'); await a.click('[data-act=bkRead]'); await a.wait_for_selector('#rdBody p:nth-child(9)'); await a.wait_for_timeout(500)
+    check(await a.locator('#rxS .rx-ol button').count() == 2 and 'Seguir' in await a.inner_text('.rx-au'), 'sumário com capítulos, obra e autor'); await a.click('#rxTb'); check(not await a.evaluate("$('#rx').classList.contains('rx-toc')"), 'sumário recolhe'); await a.click('#rxTb')
+    await a.click('#rxAa'); await a.click('[data-act=rxOpt][data-v=perg]'); fs = await a.evaluate("parseInt($('#rdPaper').style.getPropertyValue('--fs'))"); await a.click('[data-k=fs][data-d="1"]'); await a.click('[data-k=lh][data-d="1"]')
+    st = await a.evaluate("[$('#rx').dataset.bg,parseInt($('#rdPaper').style.getPropertyValue('--fs')),rxCfg().lh>0]"); check(st == ['perg', fs + 1, True], f'pergaminho, letra e espaço mudam ({st})'); await a.keyboard.press('Escape')
+    await a.evaluate("rxGo({f:.6})"); await a.wait_for_timeout(300); await a.click('#rxMk'); check(await a.locator('.rx-mk li').count() == 1, 'marcador criado')
+    await a.evaluate("()=>{const t=$('#rdBody p:nth-child(9)').firstChild,q='Ninguém viu',i=t.data.indexOf(q,70),r=document.createRange();r.setStart(t,i);r.setEnd(t,i+q.length);const s=getSelection();s.removeAllRanges();s.addRange(r)}"); await a.wait_for_selector('#rxSel'); await a.click('[data-act=rxSelC]'); await a.fill('#rxX', '<b>Quem</b> foi?'); await a.click('#rxF [type=submit]'); await a.wait_for_selector('#rxC .cms li')
+    h = await a.evaluate("(()=>{const m=$('#rdBody mark.rxq');return [m&&m.textContent,m&&[...$('#rdBody').children].indexOf(m.closest('p')),$('#rxC .cms li b+*')?1:0,$$('#rxC .cms li p b').length]})()"); check(h[0] == 'Ninguém viu' and h[1] == 8, f'comentário preso ao trecho certo, mesmo com texto repetido ({h})'); check('<b>Quem</b>' in await a.inner_text('#rxC .cms'), 'comentário de trecho vira texto, nunca código')
+    await a.fill('#rxX', 'Capítulo forte.'); await a.click('#rxF [type=submit]'); await a.wait_for_timeout(400); check('2 comentários' in await a.inner_text('#rxC h2'), 'comentário geral do capítulo')
+    await a.click('[data-act=envBack]'); await a.wait_for_selector('.bk'); check('no capítulo 1' in await a.inner_text('#bkCm') and 'Continuar' in await a.inner_text('[data-act=bkRead]'), 'página do livro mostra de qual capítulo é o comentário'); await a.wait_for_timeout(600)
+    await a.reload(wait_until='domcontentloaded'); await a.wait_for_selector('.dash', timeout=20000); await a.evaluate("envGo('library'),0"); await a.click('#lbRead .rdrow'); await a.wait_for_selector('#rdBody mark.rxq'); await a.wait_for_timeout(500)
+    f = await a.evaluate("[rxFrac(),$('#rx').dataset.bg,$$('.rx-mk li').length]"); check(.5 < f[0] < .7 and f[1] == 'perg' and f[2] == 1, f'volta no mesmo ponto, com aparência e marcador ({f})')
+    await a.click('[data-act=rxMore]'); await a.click('.ik-pop .ik-it:has-text("favoritos")'); await a.click('#rdNext'); await a.wait_for_timeout(400); check(await a.evaluate("$('#rxC .cms')===null && $('#rdNext').hidden") and await a.locator('#rxEnd .stars.edt').count() == 1, 'último capítulo pede a nota; comentários são de cada capítulo')
+    await a.evaluate("envGo('library'),0"); await a.click('[data-f=fv]'); check(await a.locator('#lbRead .rdrow').count() == 1, 'favoritos na biblioteca'); await a.click('[data-f=h]'); check(await a.locator('.rx-hi button').count() == 2, 'histórico com os dois capítulos')
+    await m.evaluate("S._pubsAt=0;renderReader(S.uid,P().id,0),0"); await m.wait_for_selector('#rdBody mark.rxq'); await m.click('#rxCb'); await m.click('#rxC li:has-text("Quem") [data-act=cmMenu]'); await m.click('.ik-pop .ik-it:has-text("Esconder")'); await m.wait_for_timeout(500); check(await m.locator('#rdBody mark.rxq').count() == 0, 'autora esconde o comentário e o destaque some')
+    await a.set_viewport_size({'width': 360, 'height': 740}); await a.click('.rx-hi button'); await a.wait_for_selector('#rdBody p'); await a.wait_for_timeout(400); check(await a.evaluate("$('#rdScroll').scrollWidth<=innerWidth&&document.documentElement.scrollWidth<=innerWidth&&!$('#rx').classList.contains('rx-toc')"), 'leitor cabe em 360 px com sumário fechado')
+    c.no_errors()
+
+async def t_estudio(b):
+  async with Ctx(b) as c:
+    pg = await c.user('estudio'); await new_project(pg, 'book', 'Painéis'); ST = "$('#stSave').innerText.trim()"
+    await type_in(pg, 'Elara Vance chegou à Vila do Sal.', 100); check(await pg.evaluate(ST) == 'Salvando…', 'digitando: Salvando')
+    await pg.wait_for_function(ST + "==='Salvo'", timeout=15000); check(True, 'parado: Salvo')
+    await pg.evaluate("window.MOCK_SLOW=5000;window.INK_ACK=300;0"); await type_in(pg, ' De noite.', 1700); await pg.evaluate('flushWrites()'); await pg.wait_for_timeout(1500); s = await pg.evaluate(f"[{ST},INK.sync.n]"); check(s[0] == 'Sincronizando…' and s[1] > 0, f'servidor lento não vira Salvo ({s})')
+    await pg.evaluate("window.MOCK_SLOW=0;0"); await pg.wait_for_function(ST + "==='Salvo'", timeout=20000); check(True, 'confirmado pelo servidor: Salvo')
+    await pg.evaluate("window.MOCK_FAIL='c_';0"); await type_in(pg, ' Falha.', 1700); await pg.evaluate('flushWrites()'); await pg.wait_for_function(ST + ".startsWith('Erro')", timeout=9000); await pg.evaluate("window.MOCK_FAIL='';0"); await pg.click('[data-act=saveRetry]'); await pg.wait_for_function(ST + "==='Salvo'", timeout=15000); check('Falha.' in await pg.evaluate("_offGet('c_'+S.cid).then(d=>d.html)"), 'erro aparece e Tentar de novo grava')
+    await pg.click('#ebL'); check(await pg.evaluate("$('#side').offsetWidth<5"), 'estrutura recolhe'); await pg.click('#ebL')
+    await pg.click('#ebR'); await pg.wait_for_selector('#hxL'); n0 = await pg.evaluate("P().codex.length")
+    await pg.click('[data-act=hxNew]'); await pg.fill('#eName', 'Elara Vance'); await pg.fill('#eDesc', 'Voltou do mar.'); await pg.click('.dlg-f .btn.primary'); await pg.wait_for_selector('.hx-h h3'); check(await pg.evaluate("S.view==='write'&&!!$('#page')&&P().codex.length") == n0 + 1, 'ficha criada sem sair do editor')
+    await pg.click('.hx-m button:has-text("Personalidade")'); await pg.fill('.hx-ed textarea', 'Teimosa'); await pg.click('.hx-ed [type=submit]'); check(await pg.evaluate("P().codex.find(e=>e.name==='Elara Vance').attrs.find(a=>a[0]==='Personalidade')[1]") == 'Teimosa', 'campo gravado na própria ficha do compêndio')
+    await pg.evaluate("""()=>{const e=(cat,name,attrs)=>P().codex.push({id:uid(),cat,name,img:null,tags:'',attrs,desc:''});e('Local','Vila do Sal',[]);e('Linha do tempo','Chegada',[['Data/Época','Ano 322'],['Envolvidos','Elara Vance']]);e('Linha do tempo','Naufrágio',[['Data/Época','Ano 312'],['Envolvidos','Elara Vance']]);e('Personagem','Bento',[]);hxCtx()}""")
+    check('Naufrágio' in (await pg.inner_text('#ntCtx')).split('Acontecimentos')[1].split('Chegada')[0], 'participação nos acontecimentos em ordem de data'); await pg.click('[data-act=hxBack]')
+    t = await pg.inner_text('#hxL'); check(t.index('Neste capítulo') < t.index('Elara') < t.index('Outros') < t.index('Bento'), 'quem está no capítulo vem primeiro'); await pg.click('[data-act=hxK][data-k=t]'); check((await pg.inner_text('.hx-tl')).index('Naufrágio') < (await pg.inner_text('.hx-tl')).index('Chegada'), 'cronologia em ordem')
+    await pg.click('[data-nt=notes]'); await pg.fill('#hxNF textarea', 'Rever <i>marés</i>'); await pg.click('#hxNF button'); check('<i>marés</i>' in await pg.inner_text('.hx-nl') and await pg.evaluate("P().codex.some(e=>e.cat==='Nota')"), 'anotação do projeto vira ficha Nota')
+    await pg.click('[data-nt=refs]'); check('Vila do Sal' in await pg.inner_text('#ntRefs'), 'referências citadas no capítulo'); await pg.click('[data-nt=ctx]'); await pg.click('[data-act=hxK][data-k=p]'); await pg.click('.hx-r:has-text("Bento")'); await pg.click('[data-act=hxMen]'); check(await pg.locator('#page .mention:has-text("Bento")').count() == 1, 'mencionar pelo painel')
+    x = await pg.inner_text('#cnt'); check(all(w in x for w in ('palavras', 'caracteres', 'pág', 'leitura')), f'estatísticas ({x})')
+    await pg.click('#edBar [data-act=focusMode]'); check(await pg.evaluate("!$('#edBar').offsetHeight&&!$('#notes').offsetWidth&&!!$('#stFoc').innerText"), 'foco esconde painéis e mantém o estado'); await pg.click('#focX')
+    for w in (1100, 360):
+      await pg.set_viewport_size({'width': w, 'height': 760}); await pg.wait_for_timeout(300); r = await pg.evaluate("[$('#edBar').scrollWidth,$('#edBar').clientWidth]"); check(r[0] <= r[1] + 1, f'barra cabe em {w} px ({r})')
+    c.no_errors()
+
 async def t_visual(b):
   async with Ctx(b) as c:
     pg = await c.user('visual'); await new_project(pg, 'book', 'Primeiro'); await type_in(pg, 'O sino tocou.', 3000)
@@ -686,7 +730,7 @@ async def t_visual(b):
 
 TESTS = [('modo_local', t_modo_local), ('conta_nuvem', t_conta_nuvem), ('economia', t_economia), ('mesa_visitante', t_mesa_visitante),
          ('combate', t_combate), ('mapa_secreto', t_mapa_secreto), ('coautoria', t_coautoria), ('moderacao_conta', t_moderacao_conta),
-         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo), ('apresentacao', t_apresentacao), ('visual', t_visual), ('ambientes', t_ambientes), ('vitrine', t_vitrine)]
+         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo), ('apresentacao', t_apresentacao), ('visual', t_visual), ('leitor', t_leitor), ('estudio', t_estudio), ('ambientes', t_ambientes), ('vitrine', t_vitrine)]
 
 async def main():
   only = sys.argv[1:]; fails = []

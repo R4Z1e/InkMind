@@ -54,7 +54,6 @@ function decorateExplore(){if(!(ACL()||VISITOR()))return;
 {const _rl3=renderLobby;renderLobby=function(){const r=_rl3.apply(this,arguments);if(!(ACL()||VISITOR())||!T.game||isMaster())return r;const card=$('#tLobby .card');if(card&&!card.querySelector('.rp-link'))card.insertAdjacentHTML('beforeend',`<p class="rp-link"><a href="#" data-act="reportTable">⚑ Denunciar esta mesa</a></p>`);return r}}
 ACT.reportTable=async()=>{const g=T.game;if(!g)return;let mn='';try{mn=((await S.user.profiles([g.masterId]))[g.masterId]||{}).name||''}catch{}reportDlg({type:'game',id:T.gid,owner:g.masterId,ownerName:mn,title:g.title})};
 
-{const _rr=renderReader;renderReader=async function(...a){const r=await _rr.apply(this,a);const nav=$('#rdPaper .rd-nav');if(nav&&(ACL()||VISITOR())&&RD.owner!==S.uid&&!$('#rdPaper .rp-link'))nav.insertAdjacentHTML('afterend','<p class="rp-link"><a href="#" data-act="reportBook">⚑ Denunciar esta publicação</a></p>');return r}}
 ACT.reportBook=()=>{if(!RD.book)return;reportDlg({type:'pub',id:RD.pid,owner:RD.owner,ownerName:RD.book.author,title:RD.book.title})};
 /* ---------- moderação (administradores) ---------- */
 async function modHide(t,hide){const id=t.type==='game'?hidGame(t.id):hidPub(t.owner,t.id);

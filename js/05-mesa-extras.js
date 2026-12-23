@@ -271,18 +271,7 @@ async function renderExplore(){
 }
 function drawExplore(){exDraw()}
 const RD={};
-async function renderReader(owner,pid,idx){
- const b=busy('Abrindo…');let book=null;try{const s=await S.db.doc(`pubs/${owner}/books/${pid}`).get();book=s.exists?s.data():null}catch{}finally{b.done()}
- if(!book){toast('Esta publicação não está mais disponível.','err');return}
- Object.assign(RD,{owner,pid,book,idx:idx||0});const s=book.settings||{};[s.bodyFont,s.headFont].forEach(f=>f&&loadFont(f));
- $('#app').innerHTML=`<div class="reader"><header class="home-h"><button class="btn ghost sm" data-act="envBack" aria-label="Voltar">${I('back')}<span class="hide-m">${ENVN[S.env]||'Descobrir'}</span></button><div class="grow" style="min-width:0"><b class="rd-h">${esc(book.title)}</b><small class="muted">${esc(book.author||'')}</small></div><select id="rdCh" style="width:auto;max-width:46vw">${(book.toc||[]).map((c,i)=>`<option value="${i}">${c.part?esc(c.part)+' · ':''}${i+1}. ${esc(c.title)}</option>`).join('')}</select></header>
-  <div class="rd-scroll" id="rdScroll"><article class="paper rd-paper" id="rdPaper"><div class="ch-kicker" id="rdK"></div><h1 class="rd-title" id="rdT"></h1><div class="prose" id="rdBody"></div>
-  <div class="rd-nav"><button class="btn" id="rdPrev">← Anterior</button><button class="btn primary" id="rdNext">Próximo →</button></div></article></div></div>`;
- const paper=$('#rdPaper');paper.style.setProperty('--bf',fontStack(s.bodyFont||'Literata'));paper.style.setProperty('--hf',fontStack(s.headFont||'Playfair Display'));paper.style.setProperty('--fs',(s.fontSize||18)+'px');paper.style.setProperty('--lh',s.lineHeight||1.7);paper.style.setProperty('--align',s.align||'justify');
- $('#rdBody').classList.toggle('web',s.paraStyle==='web');$('#rdBody').classList.toggle('dropcap',!!s.dropcap);
- $('#rdCh').onchange=e=>showReaderCh(+e.target.value);$('#rdPrev').onclick=()=>showReaderCh(RD.idx-1);$('#rdNext').onclick=()=>showReaderCh(RD.idx+1);
- showReaderCh(RD.idx);
-}
+let renderReader;   // o leitor fica em js/44-leitor.js
 async function showReaderCh(i){const toc=RD.book.toc||[];if(!toc.length){$('#rdBody').innerHTML='<p class="muted">Sem capítulos.</p>';return}i=clamp(i,0,toc.length-1);RD.idx=i;const t=toc[i];
  $('#rdK').textContent=(t.part?t.part+' · ':'')+(t.kick!=null?t.kick:(RD.book.kind==='rpg'?'Seção ':'Capítulo ')+(RD.book.toc.slice(0,i+1).filter(x=>x.kick==null).length));$('#rdT').textContent=t.title;$('#rdBody').innerHTML='<p class="muted">Carregando…</p>';$('#rdCh').value=i;$('#rdPrev').disabled=i===0;$('#rdNext').disabled=i===toc.length-1;$('#rdScroll').scrollTop=0;
  try{const s=await S.db.doc(`pubs/${RD.owner}/books/${RD.pid}/ch/${t.id}`).get();if(RD.idx!==i)return;$('#rdBody').innerHTML=s.exists?clean(s.data().html||'')||'<p class="muted">Capítulo vazio.</p>':'<p class="muted">Capítulo indisponível.</p>'}catch{$('#rdBody').innerHTML='<p class="muted">Não consegui carregar.</p>'}}
