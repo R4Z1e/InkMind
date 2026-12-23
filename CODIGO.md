@@ -11,7 +11,7 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `css/inkmind.css` | Todo o visual (temas claro/escuro, estante, editor, mesa, celular) |
 | `js/00-pena.js` | A pena que escreve "Inkmind": abertura, carregamentos (troca todo `.spin`) e apresentação |
 | `js/01-base.js` | Utilidades, estado (`S`), armazenamento (`Store`), imagens, fontes, diálogos, cliques (`ACT`) |
-| `js/02-estante.js` | Estante, pastas, abrir/criar projetos |
+| `js/02-estante.js` | Estúdio (antiga Estante), pastas, abrir/criar projetos |
 | `js/03-editor.js` | Área de trabalho: capítulos, editor, compêndio, galeria, estilo do livro, exportações |
 | `js/04-mesa.js` | Mesa de jogo: abrir mesa, abas do mestre e do jogador, fichas, mapas e o desenho dos mapas |
 | `js/05-mesa-extras.js` | Ficha pré-definida, presença, conta e senha do app, gerador de imagens, publicar e Explorar |
@@ -49,6 +49,8 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `js/37-layout-modelos.js` | Modelos prontos de layout, páginas extras e miniaturas |
 | `js/38-layout-editor.js` | Editor visual da aba Layout da página (livro inteiro ou por capítulo; arrastar, redimensionar, guias, ajustes, desfazer) |
 | `js/39-apresentacao.js` | Página de apresentação do site (antes de entrar), convite por código e menu da conta → Ver apresentação |
+| `js/40-ambientes.js` | Os seis ambientes (Descobrir, Livros, RPG, Comunidade, Biblioteca, Estúdio): topo, navegação do celular, página do autor, leituras, coleções e quem a pessoa segue (tudo em `S.prefs`) |
+| `js/41-icones.js` | Ícones padronizados: troca os emojis da interface pelos ícones de traço (nunca os do conteúdo) |
 | `js/lib/spell-worker.js` | Leitor dos dicionários (Web Worker), gerado de `tools/spell-worker-src.js` |
 | `dict/` | Dicionários baixáveis (`*.trie.gz`) e suas licenças (`dict/LEIA-ME.md`) |
 | `js/99-inicio.js` | Inicialização (sempre por último) |
@@ -65,6 +67,12 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
   para o navegador não usar arquivos velhos.
 - Se mudar `fb/src`, gere de novo o `inkmind-fb.js`:
   `npx esbuild fb/src/entry-fb.js --bundle --format=esm --minify --target=es2020 --outfile=inkmind-fb.js`
+
+## Identidade visual (v47 — Dark Editorial Fantasy)
+
+- Fundo `#0D0912` · painel `#150F1D` · roxo `#8044E6` (`--accent`) · roxo claro `#A879F5` (`--accent-t`, para texto) · laranja `#FF9640` (`--accent2`, RPG) · texto `#F1EADF` · texto secundário `#A597B6` · bordas `#30253A`
+- Fraunces (`--disp`) em títulos; Inter (`--ui`) no resto. Raios: `--r1` 6, `--r2` 8, `--r` 12, `--r4` 16
+- Roxo = criação e leitura; laranja = RPG e aventura. Ícones sempre por `I('nome')`
 
 ## Testes automáticos
 

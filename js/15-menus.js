@@ -17,7 +17,7 @@ function mobileMain(p=P()){return p.type==='rpg'?['write','codex','table','publi
 function railNav(){
  const p=P(),rpg=p.type==='rpg',mm=mobileMain(p);
  const btn=k=>`<button data-act="view" data-v="${k}" class="${mm.includes(k)?'':'ik-rx'}">${I(VIEWS[k][1])}<span>${VIEWS[k][0]}</span></button>`;
- return `<button class="show-m ik-homeb" data-act="home" title="Voltar para a Estante">${I('home')}<span>Estante</span></button>`+RAIL_GROUPS.map(([g,vs])=>(g?`<div class="rsep">${g}</div>`:'')+vs.map(btn).join('')).join('')+
+ return `<button class="show-m ik-homeb" data-act="home" title="Voltar para o Estúdio">${I('studio')}<span>Estúdio</span></button>`+RAIL_GROUPS.map(([g,vs])=>(g?`<div class="rsep">${g}</div>`:'')+vs.map(btn).join('')).join('')+
   (rpg?`<div class="rsep">Jogo</div><button data-act="openTableP" class="${mm.includes('table')?'':'ik-rx'}">${I('table')}<span>Mesa de jogo</span></button>`:'')+
   `<button class="show-m ik-more" data-act="moreM">${I('more')}<span>Mais</span></button>`;
 }
@@ -53,7 +53,7 @@ ACT.moreM=async()=>{const p=P(),mm=mobileMain(p),rpg=p.type==='rpg';
  its.push({i:I('search'),t:'Buscar ferramenta',d:'Ache qualquer função pelo nome',run:()=>ACT.cmdk()});
  its.push({i:I('brush'),t:'Tema do app',d:'Claro, escuro e cor de destaque',run:()=>ACT.themeQuick(fakeEl())});
  its.push({i:I('pen'),t:'Renomear projeto',d:p.title,run:async()=>{const t=await ask('Renomear projeto','Título',p.title);if(!t)return;p.title=t;const pt=$('#ptitle');if(pt)pt.value=t;saveProject();toast('Projeto renomeado')}});
- its.push({i:I('back'),t:'Voltar à Estante',run:()=>ACT.home()});
+ its.push({i:I('back'),t:'Voltar ao Estúdio',run:()=>ACT.home()});
  if(FBAVAIL()&&window.INK&&INK.user)its.push({i:I('logout'),t:'Sair da conta',d:(INK.user.email||'Visitante'),run:()=>ACT.inkLogout()});
  ikMenu(null,its,{title:'Mais',sheet:true});
 };
@@ -199,14 +199,14 @@ function cmdList(){
   add('Mesa','Sair da mesa','',()=>ACT.tBack(),{i:I('back'),w:'Topo da mesa'});
  }
  if(c==='home'){
-  add('Criar','Novo livro','',()=>ACT.newProject(fakeEl({type:'book'})),{i:I('book'),w:'Estante'});
-  add('Criar','Nova campanha de RPG','',()=>ACT.newProject(fakeEl({type:'rpg'})),{i:'🎲',w:'Estante'});
-  add('Criar','Restaurar backup','Abrir um arquivo de backup',()=>ACT.importBackup(fakeEl()),{i:I('up'),w:'Estante'});
-  (S.projects||[]).forEach(p=>add('Projetos',p.title||'Sem título',p.type==='rpg'?'Campanha de RPG':'Livro',()=>openProject(p.id),{i:p.type==='rpg'?'🎲':'📖',dyn:1}));
+  add('Criar','Novo livro','',()=>ACT.newProject(fakeEl({type:'book'})),{i:I('book'),w:'Estúdio'});
+  add('Criar','Nova campanha de RPG','',()=>ACT.newProject(fakeEl({type:'rpg'})),{i:I('dice'),w:'Estúdio'});
+  add('Criar','Restaurar backup','Abrir um arquivo de backup',()=>ACT.importBackup(fakeEl()),{i:I('up'),w:'Estúdio'});
+  (S.projects||[]).forEach(p=>add('Projetos',p.title||'Sem título',p.type==='rpg'?'Campanha de RPG':'Livro',()=>openProject(p.id),{i:I(p.type==='rpg'?'dice':'book'),dyn:1}));
  }
- if(c!=='home')add('Geral','Estante','Todos os seus projetos',async()=>{if(c==='table')ACT.tBack();else ACT.home()},{i:I('home')});
- add('Geral','Aprender a jogar RPG','Tutorial, regras e guia do mestre',()=>ACT.learn(fakeEl()),{i:'🎓',k:'tutorial ensinar novato mestre'});
- add('Geral','Explorar livros e RPGs','Publicados pela comunidade',()=>ACT.explore(),{i:'🔎'});
+ if(c!=='home')add('Geral','Estúdio','Todos os seus projetos',async()=>{if(c==='table')ACT.tBack();else ACT.home()},{i:I('home')});
+ add('Geral','Aprender a jogar RPG','Tutorial, regras e guia do mestre',()=>ACT.learn(fakeEl()),{i:I('hat'),k:'tutorial ensinar novato mestre'});
+ ENVS.forEach(([k,l,ic,d])=>{if(k!=='studio')add('Ambientes',l,d,()=>envGo(k),{i:I(ic)})});
  add('Geral','Tema do app','Claro, escuro e cores',()=>ACT.themeQuick(fakeEl()),{i:I('brush'),k:'cor escuro claro'});
  add('Geral','Minha conta','Nome, avatar',()=>ACT.account(fakeEl()),{i:I('user')});
  return L;

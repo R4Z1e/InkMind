@@ -11,7 +11,7 @@ async function openProject(id){
  ensureOutline(S.P);
  $('#app').innerHTML=`<div class="ws">
   <aside class="rail">
-   <button class="rback" data-act="home" title="Voltar para a Estante">${I('home')}<span>Estante</span></button>
+   <button class="rback" data-act="home" title="Voltar para o Estúdio">${I('studio')}<span>Estúdio</span></button>
    <input class="ptitle" id="ptitle" value="${esc(S.P.title)}" aria-label="Título do projeto">
    <button class="ik-rs hide-m" data-act="cmdk" title="Buscar ferramenta (Ctrl+K)">${I('search')}<span>Buscar</span><kbd>Ctrl K</kbd></button>
    <nav id="tabs">${railNav()}</nav>

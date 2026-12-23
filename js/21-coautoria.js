@@ -109,7 +109,7 @@ function colDrawDrawer(){const box=$('#cdList');if(!box||!S.col)return;const ns=
 /* ---------- compartilhar ---------- */
 const colLink=(code)=>SITE_URL()+'?colab='+code;
 ACT.colShare=async()=>{const p=P();if(!p)return;
- if(!colOn()){await modal({title:'👥 Compartilhar',body:`<p style="margin-top:0">${VISITOR()?'Crie uma conta para escrever junto com outras pessoas.':IN_CLAUDE()?'A escrita a várias mãos funciona no site do Inkmind (com conta). Leve seus projetos para lá em Estante → 🚀 Levar para o site.':'Entre na sua conta do Inkmind para compartilhar.'}</p>`,actions:[{label:'OK',cls:'primary'}]});return}
+ if(!colOn()){await modal({title:'👥 Compartilhar',body:`<p style="margin-top:0">${VISITOR()?'Crie uma conta para escrever junto com outras pessoas.':IN_CLAUDE()?'A escrita a várias mãos funciona no site do Inkmind (com conta). Leve seus projetos para lá em Estúdio → 🚀 Levar para o site.':'Entre na sua conta do Inkmind para compartilhar.'}</p>`,actions:[{label:'OK',cls:'primary'}]});return}
  const c=S.colP[p.id];
  if(!c){const v=await modal({title:'👥 Escrever junto',body:`<p style="margin-top:0">Convide pessoas para <b>${esc(p.title)}</b>:</p><ul style="line-height:1.7;margin-top:0"><li><b>Coautores</b> escrevem e editam com você. Cada capítulo é editado por uma pessoa de cada vez; os outros acompanham ao vivo.</li><li><b>Leitores beta</b> leem e deixam comentários (💬), sem mexer no texto.</li></ul><p class="small muted">O projeto passa a ficar num espaço compartilhado. Você continua sendo o dono e pode remover pessoas a qualquer momento.</p>`,actions:[{label:'Cancelar'},{label:'Compartilhar',cls:'primary',value:'go'}]});
   if(v!=='go')return;const b=busy('Preparando o compartilhamento…');try{await colStart(p,b)}catch(e){console.warn(e);toast('Não foi possível compartilhar agora.','err');b.done();return}b.done()}
@@ -182,7 +182,7 @@ async function restoreProjectData(data,withTable,withSeats,b){
 async function importBundle(bundle){const items=(bundle.items||[]).filter(x=>x&&x.project);if(!items.length){toast('Nenhum projeto encontrado no arquivo.','err');return false}
  if(VISITOR()||(FBAVAIL()&&!FBM())){toast('Entre com uma conta (não visitante) para importar seus projetos.','err');return false}
  const cloud=S.backend==='cloud',nT=items.filter(x=>x.table).length;
- const v=await modal({title:'🚀 Importar do Claude',wide:true,body:`<p style="margin-top:0">Escolha o que trazer. Cada um entra como um <b>projeto novo</b> na sua estante.</p><div class="imp-list">${items.map((x,i)=>`<label class="ckrow"><input type="checkbox" data-ii="${i}" checked> <b>${esc(x.project.title||'Sem título')}</b> <span class="muted small">${x.project.type==='rpg'?'🎲 RPG':'📖 Livro'} · ${(x.project.chapters||[]).length} capítulo(s)${x.table?' · mesa com '+Object.keys(x.table.maps||{}).length+' mapa(s)':''}</span></label>`).join('')}</div>
+ const v=await modal({title:'🚀 Importar do Claude',wide:true,body:`<p style="margin-top:0">Escolha o que trazer. Cada um entra como um <b>projeto novo</b> no seu Estúdio.</p><div class="imp-list">${items.map((x,i)=>`<label class="ckrow"><input type="checkbox" data-ii="${i}" checked> <b>${esc(x.project.title||'Sem título')}</b> <span class="muted small">${x.project.type==='rpg'?'🎲 RPG':'📖 Livro'} · ${(x.project.chapters||[]).length} capítulo(s)${x.table?' · mesa com '+Object.keys(x.table.maps||{}).length+' mapa(s)':''}</span></label>`).join('')}</div>
   ${nT&&cloud?'<label class="toggle" style="margin-top:10px"><input type="checkbox" id="ibT" checked><span class="sw"></span>Trazer também as mesas de jogo (mapas, personagens, fichas)</label>':''}`,
   actions:[{label:'Cancelar'},{label:'Importar',cls:'primary',onClick:ov=>({sel:$$('[data-ii]',ov).filter(i=>i.checked).map(i=>+i.dataset.ii),t:!!($('#ibT',ov)&&$('#ibT',ov).checked)})}]});
  if(!v||!v.sel.length)return false;const b=busy('Importando…');let n=0;
@@ -194,14 +194,14 @@ ACT.importBackup=async()=>{const [f]=await pickFile('.json,application/json');if
  if(data.kind==='bundle'){importBundle(data);return}
  let withTable=false,withSeats=false;
  if(data.table){if(S.backend!=='cloud')toast('Este backup tem uma mesa de jogo; ela só pode ser restaurada '+CLOUD_NEED()+'. Restaurando só o projeto.');
-  else{const v=await modal({title:'Restaurar backup',body:`<p style="margin-top:0">“${esc(data.project.title)}” será restaurado como um <b>novo projeto</b> na sua estante.</p><label class="toggle"><input type="checkbox" id="riT" checked><span class="sw"></span>Restaurar também a mesa de jogo (${Object.keys(data.table.maps||{}).length} mapa(s), ${(data.table.game.chars||[]).length} personagem(ns))</label>${Object.keys(data.table.seats||{}).length?'<label class="toggle"><input type="checkbox" id="riS" checked><span class="sw"></span>Incluir as fichas dos jogadores</label>':''}`,
+  else{const v=await modal({title:'Restaurar backup',body:`<p style="margin-top:0">“${esc(data.project.title)}” será restaurado como um <b>novo projeto</b> no seu Estúdio.</p><label class="toggle"><input type="checkbox" id="riT" checked><span class="sw"></span>Restaurar também a mesa de jogo (${Object.keys(data.table.maps||{}).length} mapa(s), ${(data.table.game.chars||[]).length} personagem(ns))</label>${Object.keys(data.table.seats||{}).length?'<label class="toggle"><input type="checkbox" id="riS" checked><span class="sw"></span>Incluir as fichas dos jogadores</label>':''}`,
    actions:[{label:'Cancelar'},{label:'Restaurar',cls:'primary',onClick:ov=>({t:$('#riT',ov).checked,s:!!($('#riS',ov)&&$('#riS',ov).checked)})}]});
    if(!v)return;withTable=v.t;withSeats=v.t&&v.s}}
  const b=busy('Restaurando…');try{const {p,ns}=await restoreProjectData(data,withTable,withSeats,b);renderHome();toast('Backup restaurado: '+p.title+(withTable?' · mesa restaurada'+(ns?` com ${ns} ficha(s)`:''):''))}
  catch(e){console.warn(e);toast('Não consegui restaurar: '+(e.message||'erro'),'err')}finally{b.done()}};
 async function buildBundle(b){const items=[];let i=0;for(const p of S.projects){b&&b.set(`Juntando ${++i}/${S.projects.length}: ${p.title}…`);try{items.push(await buildBackup(p.id,{table:p.type==='rpg',seats:true,img:true},b))}catch(e){console.warn('backup',p.title,e)}}
  return{app:'inkmind',kind:'bundle',version:3,exportedAt:new Date().toISOString(),items}}
-ACT.toSite=async()=>{if(!S.projects.length){toast('Sua estante está vazia.');return}
+ACT.toSite=async()=>{if(!S.projects.length){toast('Seu Estúdio está vazio.');return}
  const v=await modal({title:'🚀 Levar para o site do Inkmind',body:`<p style="margin-top:0">O site tem conta própria, escrita a várias mãos, app instalável e mesas online abertas para qualquer pessoa.</p><p>Vamos juntar seus <b>${S.projects.length} projeto(s)</b> (com capítulos, mesas e imagens) e abrir o site. Lá, entre na sua conta e confirme a importação.</p><p class="small muted">Nada é apagado daqui do Claude.</p>`,actions:[{label:'Cancelar'},{label:'Juntar e abrir o site',cls:'primary',value:'go'}]});
  if(v!=='go')return;const SITE=window.INK_SITE||SITE_URL();let w=null;try{w=window.open(SITE+'?importar=claude','_blank')}catch{}
  const b=busy('Juntando seus projetos…');let bundle;try{bundle=await buildBundle(b)}catch(e){b.done();toast('Não consegui juntar os projetos.','err');return}b.done();
@@ -210,7 +210,7 @@ ACT.toSite=async()=>{if(!S.projects.length){toast('Sua estante está vazia.');re
  addEventListener('message',onMsg);
  const fn='inkmind-tudo-'+new Date().toISOString().slice(0,10)+'.json';
  const r=await modal({title:'🚀 Quase lá',body:`<ol style="margin-top:0;line-height:1.8"><li>${w?'O site abriu em outra aba.':'Abra o site: <a href="'+esc(SITE)+'?importar=arquivo" target="_blank" rel="noopener">'+esc(SITE.replace(/^https:\/\//,''))+'</a>'}</li><li>Entre na sua conta (Google ou e-mail).</li><li>${w?'Os projetos chegam sozinhos: é só confirmar.':'Escolha o arquivo baixado em <b>Restaurar backup</b>.'}</li></ol>
-  <p class="small muted">Se não chegarem em alguns segundos, baixe o arquivo e, no site, use <b>Estante → Restaurar backup</b>.</p>`,actions:[{label:'Baixar arquivo',value:'dl'},{label:'Fechar',cls:'primary'}]});
+  <p class="small muted">Se não chegarem em alguns segundos, baixe o arquivo e, no site, use <b>Estúdio → Restaurar backup</b>.</p>`,actions:[{label:'Baixar arquivo',value:'dl'},{label:'Fechar',cls:'primary'}]});
  if(r==='dl')saveFile(fn,JSON.stringify(bundle))};
 /* no site: ?importar=claude (recebe da aba do Claude) ou ?importar=arquivo */
 function impParam(){const m=/[?&]importar=(claude|arquivo)/.exec(location.search);return m?m[1]:''}

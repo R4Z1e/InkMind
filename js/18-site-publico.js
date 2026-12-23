@@ -10,7 +10,7 @@ const hidPub=(o,id)=>'pub__'+o+'__'+id,hidGame=id=>'game__'+id;
 
 /* ---------- excluir conta ---------- */
 ACT.inkDelete=async()=>{if(!(window.INK&&INK.user))return;const vis=VISITOR(),pw=INK.provider==='password';let typed='',pass='';
- const v=await modal({title:'🗑 Excluir minha conta',body:`<p style="margin-top:0">Isso apaga <b>para sempre</b>${vis?' o seu acesso de visitante e as fichas feitas com ele':': seus livros e campanhas, capítulos, versões e comentários, as mesas que você mestra (com mapas e notas), suas fichas nas mesas dos outros, suas publicações em Explorar, as imagens enviadas e o seu perfil'}. Não dá para desfazer.</p>
+ const v=await modal({title:'🗑 Excluir minha conta',body:`<p style="margin-top:0">Isso apaga <b>para sempre</b>${vis?' o seu acesso de visitante e as fichas feitas com ele':': seus livros e campanhas, capítulos, versões e comentários, as mesas que você mestra (com mapas e notas), suas fichas nas mesas dos outros, suas publicações em Descobrir, as imagens enviadas e o seu perfil'}. Não dá para desfazer.</p>
   ${vis?'':'<div class="notice">Quer guardar uma cópia antes? Em cada projeto, use <b>Publicar → Exportar → Baixar backup</b>.</div>'}
   <label class="f" style="margin-top:12px">Para confirmar, digite <b>EXCLUIR</b></label><input id="delT" autocomplete="off" placeholder="EXCLUIR">
   ${pw?'<label class="f" style="margin-top:10px">Sua senha</label><input id="delP" type="password" autocomplete="current-password">':INK.provider==='google.com'?'<p class="small muted" style="margin:10px 0 0">O Google vai pedir para você confirmar a conta.</p>':''}`,
@@ -61,7 +61,7 @@ async function modHide(t,hide){const id=t.type==='game'?hidGame(t.id):hidPub(t.o
  try{if(hide){await S.db.doc('hidden/'+id).set({type:t.type,id:t.id,owner:t.owner||null,title:String(t.title||'').slice(0,120),by:S.uid,t:Date.now()});S.hidden.add(id);
    if(t.type==='game'){try{await S.db.doc('games/'+t.id).update({access:'private'})}catch(e){console.warn('fechar mesa',e)}}}
   else{await S.db.doc('hidden/'+id).delete();S.hidden.delete(id)}
-  toast(hide?'Conteúdo ocultado de Explorar.':'Conteúdo visível de novo.');if($('#exList'))renderExplore();if($('#modBox'))drawMod()}
+  toast(hide?'Conteúdo ocultado de Descobrir.':'Conteúdo visível de novo.');if($('#exList'))renderExplore();if($('#modBox'))drawMod()}
  catch(e){console.warn(e);toast('Sem permissão de moderação (confira o e-mail de administrador).','err')}}
 let MOD_R=[];
 ACT.modPanel=async()=>{if(!isAdminU())return;await loadHidden();try{const s=await S.db.collection('reports').where('status','==','open').get();MOD_R=s.docs.map(d=>({rid:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){console.warn(e);MOD_R=[];toast('Não consegui ler as denúncias (permissão).','err')}

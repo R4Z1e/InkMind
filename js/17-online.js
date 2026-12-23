@@ -1,4 +1,4 @@
-/* ============ v18: Firebase — entrar/sair e aviso na Estante ============ */
+/* ============ v18: Firebase — entrar/sair e aviso no Estúdio ============ */
 ACT.inkLogin=()=>{if(window.INK)INK.login();else location.reload()};
 ACT.inkLogout=async()=>{if(!(window.INK&&INK.user))return;const vis=VISITOR();if(await confirmDlg(vis?'Sair do modo visitante? As fichas feitas como visitante ficam presas a este acesso — para guardar, crie uma conta antes de sair.':'Sair da sua conta neste aparelho? Seus projetos continuam salvos na nuvem.',vis?'Sair mesmo assim':'Sair'))INK.logout()};
 {const _rh=renderHome;renderHome=function(...a){const r=_rh.apply(this,a);if(FBAVAIL()&&!FBM()&&!document.getElementById('inkLocal')){const h=document.querySelector('.hero');if(h)h.insertAdjacentHTML('afterend',`<div class="notice" id="inkLocal" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px"><span style="flex:1;min-width:200px">☁ Você está <b>sem conta</b>: os projetos ficam só neste navegador. Entre para salvar na nuvem, usar em qualquer aparelho e jogar na mesa ao vivo.</span><button class="btn primary sm" data-act="inkLogin">Entrar ou criar conta</button></div>`)}return r}}
@@ -20,7 +20,7 @@ ACT.tInvite=async()=>{if(ACL()&&isMaster())return playersModal();const gid=T.gid
  await modal({title:'👥 Convidar jogadores',body:`<p style="margin-top:0">Mande o <b>link</b> para os jogadores (WhatsApp, Discord…). Ao abrir, eles entram na conta do Inkmind e caem direto nesta mesa.</p>
   <label class="f">Link da mesa</label><div class="row" style="gap:6px"><input id="ivL" value="${esc(link)}" readonly style="flex:1;min-width:0"><button class="btn" id="ivLc">Copiar</button></div>
   <label class="f" style="margin-top:12px">Ou passe o código</label><div class="row" style="gap:6px"><input id="ivC" value="${esc((T.game&&T.game.code)||gid)}" readonly style="flex:1;min-width:0;font:600 16px ui-monospace,monospace;letter-spacing:.06em"><button class="btn" id="ivCc">Copiar</button></div>
-  <p class="small muted" style="margin:8px 0 0">Com o código: na Estante, toque em <b>Entrar numa mesa</b> e cole. Depois de entrar uma vez, a mesa fica em <b>Minhas mesas</b>.</p>`,
+  <p class="small muted" style="margin:8px 0 0">Com o código: em <b>RPG</b>, toque em <b>Entrar numa mesa</b> e cole. Depois de entrar uma vez, a mesa fica em <b>RPG → Minhas mesas</b>.</p>`,
   onMount:ov=>{$('#ivLc',ov).onclick=()=>copy(link,'Link');$('#ivCc',ov).onclick=()=>copy((T.game&&T.game.code)||gid,'Código');$('#ivL',ov).onfocus=e=>e.target.select();$('#ivC',ov).onfocus=e=>e.target.select()},
   actions:[...(navigator.share?[{label:'Compartilhar…',value:'share'}]:[]),{label:'Pronto',cls:'primary'}]}).then(v=>{if(v==='share')navigator.share({title:'Inkmind — '+title,text:`Vem jogar “${title}” comigo no Inkmind! 🎲`,url:link}).catch(()=>{})})};
 ACT.joinByCode=async()=>{if(S.backend!=='cloud'||!S.uid){openTable('x');return}
@@ -91,7 +91,7 @@ async function playersModal(){if(!T.game)return;
 function drawPlayers(){const box=$('#plBox');if(!box||!T.game)return;const g=T.game,pub=gAccess()!=='private',ps=gPlayers(),mx=gMax(),code=g.code||T.gid,link=inviteLink(code),reqs=T.joinReqs||[],ban=Object.keys(g.banned||{}).filter(u=>g.banned[u]);
  const nm=u=>esc((PL_NAMES[u]&&PL_NAMES[u].name)||((T.seats.find(s=>s.uid===u)||{}).name)||'Jogador');
  box.innerHTML=`<div class="pl-acc">
-   <label class="pl-opt ${pub?'on':''}"><input type="radio" name="plAcc" value="public" ${pub?'checked':''}><b>🌍 Pública</b><small>Aparece em Explorar → Mesas abertas. Qualquer pessoa com conta entra sozinha até lotar.</small></label>
+   <label class="pl-opt ${pub?'on':''}"><input type="radio" name="plAcc" value="public" ${pub?'checked':''}><b>🌍 Pública</b><small>Aparece em RPG → Mesas abertas. Qualquer pessoa com conta entra sozinha até lotar.</small></label>
    <label class="pl-opt ${!pub?'on':''}"><input type="radio" name="plAcc" value="private" ${!pub?'checked':''}><b>🔒 Particular</b><small>Só com o convite, e você aprova cada pedido de entrada.</small></label></div>
   <div class="row" style="gap:10px;align-items:center;margin:14px 0 4px;flex-wrap:wrap"><label class="f" style="margin:0">Máximo de jogadores</label><input type="number" id="plMax" min="1" max="12" value="${Math.min(mx,12)}" style="width:80px"><span class="pill">${ps.length} / ${Math.min(mx,12)} na mesa</span>${ps.length>=mx?'<span class="pill" style="color:#e0645a">Lotada</span>':''}</div>
   <p class="small muted" style="margin:0 0 14px">${pub?'Quando lotar, a mesa some de Mesas abertas e ninguém mais entra até alguém sair ou você aumentar o limite.':'O limite vale também para os pedidos que você aprovar.'}</p>
@@ -112,7 +112,7 @@ function drawPlayers(){const box=$('#plBox');if(!box||!T.game)return;const g=T.g
  $$('[data-rm]',box).forEach(b=>b.onclick=()=>removePlayer(b.dataset.rm));
  $$('[data-unban]',box).forEach(b=>b.onclick=async()=>{await S.db.doc('games/'+T.gid).update({banned:{[b.dataset.unban]:DELV()}});delete (T.game.banned||{})[b.dataset.unban];drawPlayers()})}
 function updInvite(){if(T.game&&T.game.code)writeInvite(T.game.code,T.gid)}
-async function setAccess(a){gamePatch({access:a});T.game.access=a;updInvite();updInvBtn();drawPlayers();toast(a==='public'?'Mesa pública: aparece em Explorar → Mesas abertas.':'Mesa particular: só entra quem você aprovar.')}
+async function setAccess(a){gamePatch({access:a});T.game.access=a;updInvite();updInvBtn();drawPlayers();toast(a==='public'?'Mesa pública: aparece em RPG → Mesas abertas.':'Mesa particular: só entra quem você aprovar.')}
 async function regenCode(){if(!await confirmDlg('Gerar um novo código? O link e o código antigos param de funcionar. Quem já está na mesa continua nela.','Gerar novo'))return;
  const old=T.game.code,code=newCode();await writeInvite(code,T.gid);gamePatch({code});T.game.code=code;if(old)S.db.doc('invites/'+old).delete().catch(()=>{});drawPlayers();toast('Novo código: '+code)}
 async function approveReq(uid){const g=T.game,ps=gPlayers();
@@ -165,16 +165,19 @@ async function goMesa(tok,fromLink){if(S.backend!=='cloud'||!S.uid){openTable(to
  openTable(r.gid,{inv:r.inv})}
 {const _ot=openTable;openTable=function(gid,opts={}){const r=_ot.call(this,gid,opts);T.inv=opts.inv||null;T._askGid=null;T._askSt=null;T._secGid=null;T._aclGid=null;T.joinReqs=[];return r}}
 
-/* ---------- Explorar: mesas abertas ---------- */
-{const _re=renderExplore;renderExplore=async function(...a){const r=await _re.apply(this,a);if(!ACL())return r;
- const list=$('#exList');if(!list||$('#exMesas'))return r;
- list.insertAdjacentHTML('beforebegin','<section id="exMesas" class="ex-mesas"><h3>🎲 Mesas abertas</h3><p class="small muted">Mesas públicas com vaga. Entre, crie seu personagem e jogue.</p><div class="mesa-grid" id="exMesaList"><p class="muted small">Carregando…</p></div></section>');
+/* ---------- mesas abertas (Descobrir, RPG e Comunidade usam a mesma lista) ---------- */
+async function openMesas(){const bx=$('#exMesaList');if(!bx)return;
  try{let gs;if(S._mesasC&&Date.now()-S._mesasC.t<120000)gs=cl(S._mesasC.v);else{const s=await S.db.collection('games').where('access','==','public').get();gs=s.docs.map(d=>({id:d.id,...d.data()}));S._mesasC={t:Date.now(),v:cl(gs)}}
   const ps=await S.user.profiles(gs.map(g=>g.masterId));
-  gs=gs.filter(g=>!isBlocked(g.masterId)&&!S.hidden.has(hidGame(g.id))).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)).slice(0,24);
-  $('#exMesaList').innerHTML=gs.length?gs.map(g=>{const n=gPlayers(g).length,mx=gMax(g),full=n>=mx,me=g.masterId===S.uid||!!(g.players||{})[S.uid];
-   return `<div class="mesa ${full&&!me?'full':''}" data-gid="${esc(g.id)}" data-mid="${esc(g.masterId||'')}" data-mname="${esc((ps[g.masterId]&&ps[g.masterId].name)||'')}" data-title="${esc(g.title||'Mesa')}" ${full&&!me?'':`data-act="openTable" data-id="${esc(g.id)}" role="button" tabindex="0"`}><span class="mz">🎲</span><b>${esc(g.title||'Mesa')}</b><small>Mestre: ${esc((ps[g.masterId]&&ps[g.masterId].name)||'—')}</small><small>${me?'Você está nesta mesa':full?`Lotada (${n}/${mx})`:`${n}/${mx} jogadores · vaga aberta`}</small></div>`}).join(''):'<p class="muted small">Nenhuma mesa pública no momento. Que tal abrir a sua? Na mesa, toque em 👥 Jogadores → Pública.</p>'}
- catch(e){console.warn(e);$('#exMesaList').innerHTML='<p class="muted small">Não foi possível carregar as mesas agora.</p>'}
+  gs=gs.filter(g=>!isBlocked(g.masterId)&&!S.hidden.has(hidGame(g.id))).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)).slice(0,+bx.dataset.n||24);
+  if(bx.isConnected)bx.innerHTML=gs.length?gs.map(g=>{const n=gPlayers(g).length,mx=gMax(g),full=n>=mx,me=g.masterId===S.uid||!!(g.players||{})[S.uid];
+   return `<div class="mesa ${full&&!me?'full':''}" data-gid="${esc(g.id)}" data-mid="${esc(g.masterId||'')}" data-mname="${esc((ps[g.masterId]&&ps[g.masterId].name)||'')}" data-title="${esc(g.title||'Mesa')}" ${full&&!me?'':`data-act="openTable" data-id="${esc(g.id)}" role="button" tabindex="0"`}><b>${esc(g.title||'Mesa')}</b><small>Mestre: ${esc((ps[g.masterId]&&ps[g.masterId].name)||'—')}</small><small>${me?'Você está nesta mesa':full?`Lotada (${n}/${mx})`:`${n}/${mx} jogadores · vaga aberta`}</small></div>`}).join(''):'<p class="muted small">Nenhuma mesa pública no momento. Que tal abrir a sua? Na mesa, toque em 👥 Jogadores → Pública.</p>'}
+ catch(e){console.warn(e);if(bx.isConnected)bx.innerHTML='<p class="muted small">Não foi possível carregar as mesas agora.</p>'}
+ if(window.decorateExplore)decorateExplore()}
+const openMesasHTML=(n=24)=>`<section id="exMesas" class="ex-mesas homewrap"><div class="sec-h"><h2>Mesas abertas</h2><p>Mesas públicas com vaga. Entre, crie seu personagem e jogue.</p></div><div class="mesa-grid" id="exMesaList" data-n="${n}"><p class="muted small">Carregando…</p></div></section>`;
+{const _re=renderExplore;renderExplore=async function(...a){const r=await _re.apply(this,a);if(!ACL()||S.env==='books')return r;
+ const list=$('#exList');if(!list||$('#exMesas'))return r;
+ list.insertAdjacentHTML(VISITOR()?'beforebegin':'afterend',openMesasHTML());await openMesas();
  return r}}
 
 

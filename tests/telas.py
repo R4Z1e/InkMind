@@ -46,7 +46,7 @@ async def livro(b):
     await a.evaluate("showView('print'),0"); await a.wait_for_timeout(3500)
     for t in ('Ajustar',):
       if await a.locator(f'button:has-text("{t}")').count(): await a.locator(f'button:has-text("{t}")').first.click()
-    await a.evaluate("(()=>{const b=[...document.querySelectorAll('button')].filter(x=>x.textContent.trim()==='📖').pop();b&&b.click()})()"); await foto(a, 'publicar', 1240, 775, 1500)
+    await a.evaluate("(()=>{const b=[...document.querySelectorAll('.pv-bar button')].pop();b&&b.click()})()"); await foto(a, 'publicar', 1240, 775, 1500)
     await a.evaluate("showView('write'),0"); await a.wait_for_timeout(700); await a.evaluate('flushWrites()'); await a.wait_for_timeout(700)
     await c.ctx.set_offline(True); await a.wait_for_timeout(600); await a.evaluate("openChapter(P().chapters[3].id,true)"); await type_in(a, ' Escrevi este trecho no ônibus, sem sinal.', 1200); await foto(a, 'offline', 1000, 625, 700, (0, 175, 720, 450)); await c.ctx.set_offline(False)
     print(c.errs)

@@ -168,7 +168,7 @@ ACT.account=async()=>{const p=prof(),o={emoji:p.emoji,color:p.color};
  const v=await modal({title:'Minha conta',wide:true,body:`<div class="notice" style="background:var(--panel2);border-color:var(--line)">${VISITOR()?`Você está como <b>visitante</b> (${esc(S.me&&S.me.name||'')}): joga em mesas abertas, mas não escreve livros nem mestra. <a href="#" data-act="inkLogin">Criar conta grátis</a> — suas fichas nas mesas continuam com você. · <a href="#" data-act="inkLogout">Sair</a>`:FBM()&&INK.user?`Você está na sua conta do Inkmind (<b>${esc(INK.user.email||S.me&&S.me.name||'')}</b>) — seus projetos ficam salvos na nuvem e só você os vê. <a href="#" data-act="inkLogout">Sair da conta</a> · <a href="#" data-act="inkDelete">Excluir minha conta</a>`:FBAVAIL()?`Você está usando o Inkmind <b>sem conta</b>: tudo fica salvo só neste navegador. <a href="#" data-act="inkLogin">Entrar ou criar conta</a>`:`Você entra no Inkmind com a sua conta do claude.ai${S.me&&S.me.name?` (<b>${esc(S.me.name)}</b>)`:''} — por isso seus projetos ficam só seus, em qualquer aparelho.`} Aqui você define como aparece para os outros e uma senha extra para abrir o app.</div>
   <label class="f">Apelido público (aparece como autor nas publicações e na mesa)</label><input id="acN" value="${esc(p.nick)}" maxlength="40" placeholder="${esc(S.me&&S.me.name||'Seu nome de autor')}">
   <label class="f">Ícone</label>${tokenPickerHTML(o.emoji,o.color)}
-  <label class="f">Sobre você</label><textarea id="acB" rows="2" placeholder="Escritor de fantasia, mestre de RPG às sextas…">${esc(p.bio)}</textarea>
+  <label class="f">Sobre você (aparece na sua página de autor quando você publica)</label><textarea id="acB" rows="2" placeholder="Escritor de fantasia, mestre de RPG às sextas…">${esc(p.bio)}</textarea>
   <h3 style="margin:18px 0 4px;font:600 16px var(--disp)">🔒 Senha do aplicativo</h3><p class="small muted" style="margin:0 0 8px">${S.prefs.lock?'Ativa: o app pede a senha sempre que é aberto numa nova aba ou aparelho.':'Desativada. Com senha, o app pede a senha ao ser aberto — útil em aparelhos compartilhados.'}</p>
   <div class="row wrap"><button class="btn" data-v="pw">${S.prefs.lock?'Trocar senha':'Criar senha'}</button>${S.prefs.lock?'<button class="btn ghost danger" data-v="rmpw">Remover senha</button><button class="btn ghost" data-v="lock">Bloquear agora</button>':''}</div>`,
   onMount:(ov,close)=>{bindTokenPicker(ov,o);$$('[data-v]',ov).forEach(b=>b.onclick=()=>{ov._save();close(b.dataset.v)});ov._save=()=>{p.nick=$('#acN',ov).value.trim();p.bio=$('#acB',ov).value.trim();p.emoji=o.emoji;p.color=o.color;savePrefs()}},
@@ -240,8 +240,9 @@ async function publishProject(){
   await S.db.doc(bp).set({id:p.id,kind:p.type==='rpg'?'rpg':'book',title:p.title,author,synopsis:p.synopsis||'',cover:p.cover||null,genre:p.genre||'',settings:{bodyFont:s.bodyFont,headFont:s.headFont,fontSize:s.fontSize,lineHeight:s.lineHeight,paraStyle:s.paraStyle,align:s.align,dropcap:s.dropcap},toc,updatedAt:Date.now()});
   const sum={id:p.id,kind:p.type==='rpg'?'rpg':'book',title:p.title,author,genre:p.genre||'',synopsis:(p.synopsis||'').slice(0,400),cover:p.cover||null,chapters:toc.length,words,updatedAt:Date.now()};
   const idx=S.db.doc(base),is=await idx.get();if(is.exists)await idx.update({items:{[p.id]:sum}});else await idx.set({uid:S.uid,items:{[p.id]:sum}});
+  await S.db.doc(base).update({about:{name:myName(),bio:String(prof().bio||'').slice(0,300),emoji:prof().emoji||'',color:prof().color||''}}).catch(e=>console.warn('autor',e));
   if(p.type==='rpg'){const gr=S.db.doc('games/'+p.id);try{const gs=await gr.get();if(gs.exists)await gr.update({published:true,title:p.title,synopsis:p.synopsis||'',cover:p.cover||null,genre:p.genre||''});else await gr.set({kind:'game',id:p.id,title:p.title,masterId:S.uid,createdAt:Date.now(),template:presetTpl('classico'),chars:[],skills:[],items:[],activeMap:null,mrolls:[],published:true,synopsis:p.synopsis||'',cover:p.cover||null,genre:p.genre||''})}catch(e){toast('O livro foi publicado, mas a mesa de jogo precisa do dono do app para ser aberta ao público.','err')}}
-  p.published={at:Date.now()};saveProject();toast(p.type==='rpg'?'Campanha publicada! Ela aparece na busca de RPG.':'Livro publicado na Biblioteca!');
+  p.published={at:Date.now()};saveProject();toast(p.type==='rpg'?'Campanha publicada! Ela aparece na busca de RPG.':'Livro publicado! Ele aparece em Livros e Descobrir.');
  }catch(e){console.warn(e);toast(e.message||'Não foi possível publicar agora.','err')}finally{b.done()}
 }
 async function unpublishProject(p,silent){
@@ -252,42 +253,49 @@ async function unpublishProject(p,silent){
   p.published=null;if(S.P&&S.P.id===p.id)saveProject();if(!silent)toast('Publicação removida')}catch(e){console.warn(e);if(!silent)toast('Não consegui despublicar agora.','err')}
 }
 ACT.pubDo=async()=>{await publishProject();RENDER.export()};
-ACT.pubUndo=async()=>{if(!await confirmDlg('Tirar este projeto da Biblioteca? Ele continua na sua estante.','Despublicar'))return;await unpublishProject(P());RENDER.export()};
-ACT.explore=async()=>{if(S.P){await flushChapter();saveProject.flush()}closeTable();T.gid=null;renderExplore()};
+ACT.pubUndo=async()=>{if(!await confirmDlg('Tirar este projeto das publicações? Ele continua no seu Estúdio.','Despublicar'))return;await unpublishProject(P());RENDER.export()};
+ACT.explore=async()=>{S.env='discover';if(S.P){await flushChapter();saveProject.flush()}closeTable();T.gid=null;renderExplore()};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+async function loadPubs(){if(S.backend!=='cloud')return S.pubs=S.pubs||[];if(S.pubs&&S._pubsAt&&Date.now()-S._pubsAt<180000)return S.pubs;
+ try{const snap=await withTimeout(S.db.collection('pubs').get(),15000);S._pubsAt=Date.now();const items=[];S.authors={};snap.docs.forEach(d=>{const D=d.data()||{},it=D.items||{};if(D.about)S.authors[d.id]=D.about;for(const k in it)if(it[k])items.push({...it[k],owner:d.id})});S.pubs=items.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))}
+ catch(e){console.warn(e);S.pubs=S.pubs||[]}return S.pubs}
+function pubCard(p){return `<div class="book" data-act="pubOpen" data-o="${esc(p.owner)}" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.title)}">
+   ${coverHTML(p)}
+   <div class="book-meta"><b>${esc(p.title)}</b><small>${esc(p.author||'Autor desconhecido')}${p.owner===S.uid?' · seu':''}</small><small>${p.kind==='rpg'?'Campanha de RPG':(p.chapters||0)+(p.chapters===1?' capítulo':' capítulos')}${p.genre?' · '+esc(p.genre):''}</small>${p.kind==='rpg'?`<span class="pill mo" data-mo="${esc(p.id)}" data-mid="${esc(p.owner)}"></span>`:''}</div></div>`}
+/* Descobrir (tudo) e Livros (só livros, com gênero e ordem) usam a mesma lista #exList */
 async function renderExplore(){
- S.P=null;S.cid=null;document.body.classList.remove('focus');S.exK=S.exK||'all';
- $('#app').innerHTML=`<div class="home"><header class="home-h"><div class="brand"><img class="brand-wm" src="img/wordmark.webp" alt="Inkmind"></div>${homeNav('explore')}<div class="sp"></div>${accountChip()}</header>
-  <section class="hero"><h1>Explorar</h1><p>Livros e campanhas de RPG publicados no Inkmind.</p>
-  <div class="row wrap"><input id="exq" placeholder="🔎 Buscar por título, autor ou gênero…" style="max-width:440px" value="${esc(S.exQ||'')}"><div class="seg" id="exK">${[['all','Todos'],['book','📖 Livros'],['rpg','🎲 RPG']].map(([k,l])=>`<button data-k="${k}" class="${S.exK===k?'on':''}">${l}</button>`).join('')}</div></div></section>
-  <div class="shelf" id="exList"><div class="empty" style="grid-column:1/-1"><div class="spin" style="margin:0 auto 10px"></div>Carregando publicações…</div></div></div>`;
+ S.P=null;S.cid=null;document.body.classList.remove('focus');const bk=S.env==='books';if(!bk)S.env='discover';S.exK=bk?'book':(S.exD||'all');S.exG=bk?S.exG||'':'';S.exS=S.exS||'new';
+ $('#app').innerHTML=`<div class="home env-${S.env}">${envHead(S.env)}
+  <section class="hero env-h"><div class="grow"><h1>${bk?'Livros':'Descobrir'}</h1><p>${bk?'Leia o que a comunidade publicou e publique o seu.':'Histórias, autores e campanhas publicados no Inkmind.'}</p></div>${bk&&!VISITOR()?`<button class="btn primary" data-act="newProject" data-type="book">${I('plus')} Escrever um livro</button>`:''}</section>
+  <div class="homewrap env-tools"><label class="env-q">${I('search')}<input id="exq" type="search" aria-label="Buscar por título, autor ou gênero" placeholder="Buscar por título, autor ou gênero" value="${esc(S.exQ||'')}"></label>${bk?`<select id="exS" aria-label="Ordenar">${[['new','Mais recentes'],['az','Título A–Z'],['long','Mais longos'],['short','Mais curtos']].map(([k,l])=>`<option value="${k}" ${S.exS===k?'selected':''}>${l}</option>`).join('')}</select>`:`<div class="seg" id="exK">${[['all','Tudo'],['book','Livros'],['rpg','RPG']].map(([k,l])=>`<button data-k="${k}" class="${S.exK===k?'on':''}">${l}</button>`).join('')}</div>`}</div>
+  <div id="exTop"></div>
+  <div class="shelf" id="exList"><div class="empty" style="grid-column:1/-1"><div class="spin" style="margin:0 auto 10px"></div>Carregando publicações…</div></div><div id="exEnd"></div></div>`;
  $('#exq').oninput=debounce(()=>{S.exQ=$('#exq').value;drawExplore()},200);
- $$('#exK button').forEach(b=>b.onclick=()=>{S.exK=b.dataset.k;$$('#exK button').forEach(x=>x.classList.toggle('on',x===b));drawExplore()});
- if(S.backend!=='cloud'){$('#exList').innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="big">Biblioteca indisponível</div><p>${FBAVAIL()?'<a href="#" data-act="inkLogin">Entre na sua conta do Inkmind</a>':'Abra o app no claude.ai'} para ver e publicar livros e RPGs.</p></div>`;return}
- if(S.pubs&&S._pubsAt&&Date.now()-S._pubsAt<180000){}else try{const snap=await withTimeout(S.db.collection('pubs').get(),15000);S._pubsAt=Date.now();const items=[];snap.docs.forEach(d=>{const it=(d.data()||{}).items||{};for(const k in it)if(it[k])items.push({...it[k],owner:d.id})});S.pubs=items.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))}
- catch(e){console.warn(e);S.pubs=[]}
- drawExplore();
+ if($('#exS'))$('#exS').onchange=e=>{S.exS=e.target.value;drawExplore()};
+ $$('#exK button').forEach(b=>b.onclick=()=>{S.exK=S.exD=b.dataset.k;$$('#exK button').forEach(x=>x.classList.toggle('on',x===b));drawExplore()});
+ if(S.backend!=='cloud'){$('#exList').innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="big">Publicações indisponíveis</div><p>${FBAVAIL()?'<a href="#" data-act="inkLogin">Entre na sua conta do Inkmind</a>':'Abra o app no claude.ai'} para ver e publicar livros e RPGs.</p></div>`;return}
+ await loadPubs();drawExplore();
 }
-function drawExplore(){const box=$('#exList');if(!box||!S.pubs)return;const q=norm(S.exQ),k=S.exK;
- const L=S.pubs.filter(p=>(k==='all'||p.kind===k)&&(!q||norm(p.title+' '+p.author+' '+p.genre+' '+p.synopsis).includes(q)));
- box.innerHTML=L.length?L.map(p=>`<div class="book" data-act="pubOpen" data-o="${esc(p.owner)}" data-id="${esc(p.id)}">
-   <div class="cover ${p.cover?'hasimg':''}" style="${coverStyle(p)}">${p.cover?`<img src="${esc(p.cover)}" alt="">`:''}<div class="ct">${esc(p.title)}</div><div class="ca">${esc(p.author||'')}</div></div>
-   <div class="book-meta"><b>${esc(p.title)}</b><span class="pill">${p.kind==='rpg'?'🎲 RPG':'📖 Livro'}</span>${p.genre?`<span class="pill">${esc(p.genre)}</span>`:''}${p.kind==='rpg'?`<span class="pill mo" data-mo="${esc(p.id)}" data-mid="${esc(p.owner)}"></span>`:`<span class="pill">${p.chapters||0} cap.</span>`}${p.owner===S.uid?'<span class="pill">seu</span>':''}</div></div>`).join('')
-  :`<div class="empty" style="grid-column:1/-1"><div class="big">${S.pubs.length?'Nada encontrado':'Nada publicado ainda'}</div><p>${S.pubs.length?'Tente outra busca.':'Publique um livro ou campanha em Exportar → Publicar.'}</p></div>`;
+function drawExplore(){const box=$('#exList');if(!box||!S.pubs)return;const q=norm(S.exQ),k=S.exK,bk=S.env==='books';
+ const L=S.pubs.filter(p=>(k==='all'||p.kind===k)&&(!S.exG||p.genre===S.exG)&&(!q||norm(p.title+' '+p.author+' '+p.genre+' '+p.synopsis).includes(q)));
+ if(bk&&S.exS!=='new')L.sort(S.exS==='az'?(a,b)=>String(a.title).localeCompare(b.title,'pt'):(a,b)=>((b.words||0)-(a.words||0))*(S.exS==='long'?1:-1));
+ envExtras(L,q);
+ box.innerHTML=L.length?L.map(pubCard).join('')
+  :`<div class="empty" style="grid-column:1/-1"><div class="big">${S.pubs.length?'Nada encontrado':'Nada publicado ainda'}</div><p>${S.pubs.length?'Tente outra busca ou outro filtro.':'Seja o primeiro: abra um projeto no Estúdio e toque em Publicar → Exportar.'}</p></div>`;
  onPeersChange();
 }
 ACT.pubOpen=async el=>{const p=(S.pubs||[]).find(x=>x.owner===el.dataset.o&&x.id===el.dataset.id);if(!p)return;const on=p.kind==='rpg'?masterOnline(p.id,p.owner):null;
  const v=await modal({title:esc(p.title),wide:true,body:`<div class="row" style="align-items:flex-start;gap:16px;flex-wrap:wrap"><div style="width:130px;flex:none"><div class="cover ${p.cover?'hasimg':''}" style="${coverStyle(p)};padding:10px">${p.cover?`<img src="${esc(p.cover)}" alt="">`:''}<div class="ct" style="font-size:14px">${esc(p.title)}</div></div></div>
-  <div class="grow" style="min-width:200px"><p style="margin:0 0 6px"><b>${esc(p.author||'Autor desconhecido')}</b></p><div class="row wrap" style="gap:6px;margin-bottom:8px"><span class="pill">${p.kind==='rpg'?'🎲 Campanha de RPG':'📖 Livro'}</span>${p.genre?`<span class="pill">${esc(p.genre)}</span>`:''}<span class="pill">${p.chapters||0} ${p.kind==='rpg'?'seções':'capítulos'}</span><span class="pill">${fmtK(p.words||0)} palavras</span></div>
+  <div class="grow" style="min-width:200px"><p style="margin:0 0 6px"><button class="lnk" data-act="authorOpen" data-o="${esc(p.owner)}">${esc(p.author||'Autor desconhecido')}</button></p><div class="row wrap" style="gap:6px;margin-bottom:8px"><span class="pill">${p.kind==='rpg'?'Campanha de RPG':'Livro'}</span>${p.genre?`<span class="pill">${esc(p.genre)}</span>`:''}<span class="pill">${p.chapters||0} ${p.kind==='rpg'?'seções':'capítulos'}</span><span class="pill">${fmtK(p.words||0)} palavras</span></div>
   <p class="muted">${esc(p.synopsis||'Sem sinopse.')}</p>${p.kind==='rpg'?`<div class="mstat ${on?'on':''}"><span class="d"></span>${on===null?'Status do mestre indisponível':on?'Mestre conectado agora':'Mestre offline — você poderá entrar quando ele se conectar'}</div>`:''}</div></div>`,
-  actions:[{label:'Fechar'},{label:'📖 Ler',cls:p.kind==='rpg'?'':'primary',value:'read'},...(p.kind==='rpg'?[{label:'🎲 Ir para a mesa',cls:'primary',value:'play'}]:[])]});
- if(v==='read')renderReader(p.owner,p.id,0);if(v==='play')openTable(p.id,{fromExplore:true})};
+  actions:[{label:'Fechar'},{label:libGet(p.owner,p.id)?'Na biblioteca ✓':'Guardar na biblioteca',value:'lib'},{label:'Ler',cls:p.kind==='rpg'?'':'primary',value:'read'},...(p.kind==='rpg'?[{label:'Ir para a mesa',cls:'primary',value:'play'}]:[])]});
+ if(v==='lib')return libToggle(p);if(v==='read')renderReader(p.owner,p.id,(libGet(p.owner,p.id)||{}).i||0);if(v==='play')openTable(p.id,{fromExplore:true})};
 const RD={};
 async function renderReader(owner,pid,idx){
  const b=busy('Abrindo…');let book=null;try{const s=await S.db.doc(`pubs/${owner}/books/${pid}`).get();book=s.exists?s.data():null}catch{}finally{b.done()}
  if(!book){toast('Esta publicação não está mais disponível.','err');return}
  Object.assign(RD,{owner,pid,book,idx:idx||0});const s=book.settings||{};[s.bodyFont,s.headFont].forEach(f=>f&&loadFont(f));
- $('#app').innerHTML=`<div class="reader"><header class="home-h"><button class="btn ghost sm" data-act="explore">${I('back')}<span class="hide-m">Biblioteca</span></button><div class="grow" style="min-width:0"><b class="rd-h">${esc(book.title)}</b><small class="muted">${esc(book.author||'')}</small></div><select id="rdCh" style="width:auto;max-width:46vw">${(book.toc||[]).map((c,i)=>`<option value="${i}">${c.part?esc(c.part)+' · ':''}${i+1}. ${esc(c.title)}</option>`).join('')}</select></header>
+ $('#app').innerHTML=`<div class="reader"><header class="home-h"><button class="btn ghost sm" data-act="envBack" aria-label="Voltar">${I('back')}<span class="hide-m">${ENVN[S.env]||'Descobrir'}</span></button><div class="grow" style="min-width:0"><b class="rd-h">${esc(book.title)}</b><small class="muted">${esc(book.author||'')}</small></div><select id="rdCh" style="width:auto;max-width:46vw">${(book.toc||[]).map((c,i)=>`<option value="${i}">${c.part?esc(c.part)+' · ':''}${i+1}. ${esc(c.title)}</option>`).join('')}</select></header>
   <div class="rd-scroll" id="rdScroll"><article class="paper rd-paper" id="rdPaper"><div class="ch-kicker" id="rdK"></div><h1 class="rd-title" id="rdT"></h1><div class="prose" id="rdBody"></div>
   <div class="rd-nav"><button class="btn" id="rdPrev">← Anterior</button><button class="btn primary" id="rdNext">Próximo →</button></div></article></div></div>`;
  const paper=$('#rdPaper');paper.style.setProperty('--bf',fontStack(s.bodyFont||'Literata'));paper.style.setProperty('--hf',fontStack(s.headFont||'Playfair Display'));paper.style.setProperty('--fs',(s.fontSize||18)+'px');paper.style.setProperty('--lh',s.lineHeight||1.7);paper.style.setProperty('--align',s.align||'justify');

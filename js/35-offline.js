@@ -30,7 +30,7 @@ Store.get=async function(key){if(/^c_/.test(key)){const j=offJ.get(key);if(j&&j.
 {const _st=setStatus;setStatus=function(s){_st.apply(this,arguments);const el=$('#status');if(!el)return;if(OFF()&&S.backend==='cloud'){el.classList.add('off');el.classList.remove('err');el.innerHTML='<span class="d"></span>Sem internet · salvo no aparelho'}else el.classList.remove('off')}}
 function offUi(){document.body.classList.toggle('is-offline',OFF());let b=$('#offBanner');const n=offJ.count();
  if(OFF()&&S.backend==='cloud'){if(!b){document.body.insertAdjacentHTML('beforeend','<div id="offBanner" class="off-banner" role="status"></div>');b=$('#offBanner')}
-  b.innerHTML=`📴 <b>Sem internet</b> — pode continuar. ${n?`${n} capítulo(s) guardado(s) neste aparelho; vão para <b>Rascunhos</b> quando a internet voltar.`:'O que você escrever fica neste aparelho e vai para <b>Rascunhos</b> quando a internet voltar.'}${T&&T.gid?' Mudanças na mesa são enviadas sozinhas.':''}<button class="ob-x" title="Esconder">✕</button>`;b.querySelector('.ob-x').onclick=()=>b.classList.add('min')}
+  b.innerHTML=`<b>Sem internet</b> — pode continuar. ${n?`${n} capítulo(s) guardado(s) neste aparelho; vão para <b>Rascunhos</b> quando a internet voltar.`:'O que você escrever fica neste aparelho e vai para <b>Rascunhos</b> quando a internet voltar.'}${T&&T.gid?' Mudanças na mesa são enviadas sozinhas.':''}<button class="ob-x" title="Esconder">✕</button>`;b.querySelector('.ob-x').onclick=()=>b.classList.add('min')}
  else if(b)b.remove();try{setStatus('ok')}catch{}}
 addEventListener('offline',()=>{offUi();toast('📴 Sem internet. Pode continuar trabalhando — tudo fica guardado neste aparelho.')});
 addEventListener('online',()=>{offUi();setTimeout(offSync,1200)});

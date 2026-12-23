@@ -7,7 +7,7 @@ const telaoURL=gid=>(window.INK_SITE||SITE_URL())+'?telao='+encodeURIComponent(g
 
 /* ---------- lado do mestre ---------- */
 ACT.telao=async()=>{if(!T.gid)return;
- if(typeof IN_CLAUDE==='function'&&IN_CLAUDE()){await modal({title:'📺 Telão',body:'<p style="margin-top:0">O telão funciona no site do Inkmind (<b>r4z1e.github.io/InkMind</b>), onde a mesa fica online para outros aparelhos. Leve sua campanha para lá em Estante → 🚀 Levar para o site.</p>',actions:[{label:'OK',cls:'primary'}]});return}
+ if(typeof IN_CLAUDE==='function'&&IN_CLAUDE()){await modal({title:'📺 Telão',body:'<p style="margin-top:0">O telão funciona no site do Inkmind (<b>r4z1e.github.io/InkMind</b>), onde a mesa fica online para outros aparelhos. Leve sua campanha para lá em Estúdio → 🚀 Levar para o site.</p>',actions:[{label:'OK',cls:'primary'}]});return}
  const url=telaoURL(T.gid),multi='getScreenDetails' in window,pub=T.game&&T.game.access==='public';
  const v=await modal({title:'📺 Telão para o grupo',wide:true,body:`<p style="margin-top:0">Mostra num projetor, TV ou segundo monitor <b>só o que os jogadores veem</b>: o mapa com a névoa, os heróis, os monstros à vista, a ordem de iniciativa e os dados rolando. Suas anotações, monstros escondidos e o mapa completo não aparecem.</p>
   <div class="tv-opts">

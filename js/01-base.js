@@ -105,7 +105,7 @@ const FONTS=[
  ['Inter','Sem serifa','Inter:wght@400;700'],
  ['Nunito','Sem serifa','Nunito:ital,wght@0,400;0,700;1,400']
 ];
-const THEMES={inkmind:['Inkmind','#0d0912','#191222','#9d5cff'],'inkmind-claro':['Inkmind claro','#f3eee6','#fffdf9','#7b3fe4'],pergaminho:['Pergaminho','#ebe1cc','#fcf8ef','#8b3a2b'],noite:['Noite','#121419','#1d212b','#c9a45c'],claro:['Claro','#f2f2ef','#ffffff','#3651c9'],grimorio:['Grimório','#0d1714','#12201a','#d4a84a']};
+const THEMES={inkmind:['Inkmind','#0d0912','#191222','#8044e6'],'inkmind-claro':['Inkmind claro','#f3eee6','#fffdf9','#7b3fe4'],pergaminho:['Pergaminho','#ebe1cc','#fcf8ef','#8b3a2b'],noite:['Noite','#121419','#1d212b','#c9a45c'],claro:['Claro','#f2f2ef','#ffffff','#3651c9'],grimorio:['Grimório','#0d1714','#12201a','#d4a84a']};
 const PAGES={a5:{fmt:'a5',w:148,h:210,l:'A5 (livro de bolso)'},'6x9':{fmt:[152.4,228.6],w:152.4,h:228.6,l:'6×9 pol. (KDP/gráfica)'},a4:{fmt:'a4',w:210,h:297,l:'A4'},letter:{fmt:'letter',w:215.9,h:279.4,l:'Carta (EUA)'}};
 const LIB={
  mammoth:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
@@ -290,7 +290,7 @@ const confirmDlg=(msg,ok='Excluir')=>modal({title:'Tem certeza?',body:`<p>${msg}
 function busy(msg){const b=document.createElement('div');b.className='busy';b.innerHTML=`<div class="bx"><div class="spin"></div><span>${esc(msg)}</span></div>`;document.body.appendChild(b);return{set:m=>{$('span',b).textContent=m},done:()=>b.remove()}}
 function applyTheme(){
  document.documentElement.dataset.theme=THEMES[S.prefs.theme]?S.prefs.theme:'inkmind';
- document.documentElement.style.setProperty('--accent',S.prefs.accent||'');
+ document.documentElement.style.setProperty('--accent',S.prefs.accent||'');document.documentElement.style.setProperty('--accent-t',S.prefs.accent||'');if(!S.prefs.accent)document.documentElement.style.removeProperty('--accent-t');
  if(!S.prefs.accent)document.documentElement.style.removeProperty('--accent');
 }
 

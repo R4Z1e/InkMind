@@ -1,12 +1,12 @@
 /* ============ v32: relatar problema / sugestão e registro automático de erros (fase de testes) ============
    Tudo vai para a coleção feedback/{id} do Firestore, que só a moderação lê (painel 🛡 Moderação → Relatos).
    Erros automáticos: no máximo 5 por sessão e 15 por dia neste aparelho, sem repetir a mesma mensagem. */
-const APP_V='v46';
+const APP_V='v47';
 const FB_LOG=[];   // últimas mensagens de aviso/erro, anexadas ao relato
 {const keep=(lv,a)=>{try{FB_LOG.push(new Date().toTimeString().slice(0,8)+' '+lv+' '+a.map(x=>x instanceof Error?(x.message||String(x)):typeof x==='object'?JSON.stringify(x):String(x)).join(' ').slice(0,300));if(FB_LOG.length>25)FB_LOG.shift()}catch{}};
  const w=console.warn.bind(console),e=console.error.bind(console);console.warn=(...a)=>{keep('aviso',a);w(...a)};console.error=(...a)=>{keep('erro',a);e(...a)}}
 const fbCan=()=>!!(S.db&&window.INK&&INK.user&&S.backend==='cloud');
-function fbCtx(){let where='Estante';try{if(T.gid&&$('.tbl'))where='Mesa: '+(T.view==='play'?'sessão':T.mode==='master'?'mestre · '+(T.mtab||''):'jogador · '+(T.tab||''));else if(S.P)where=(S.P.type==='rpg'?'Campanha':'Livro')+' · '+(S.view||'')}catch{}
+function fbCtx(){let where='Estúdio';try{if(T.gid&&$('.tbl'))where='Mesa: '+(T.view==='play'?'sessão':T.mode==='master'?'mestre · '+(T.mtab||''):'jogador · '+(T.tab||''));else if(S.P)where=(S.P.type==='rpg'?'Campanha':'Livro')+' · '+(S.view||'')}catch{}
  const st=window.matchMedia&&matchMedia('(display-mode: standalone)').matches;
  return{v:APP_V,where,ua:navigator.userAgent.slice(0,220),scr:innerWidth+'×'+innerHeight+' @'+(window.devicePixelRatio||1),app:st?'instalado':'navegador',claude:typeof IN_CLAUDE==='function'&&IN_CLAUDE(),visitante:typeof VISITOR==='function'&&VISITOR(),lang:navigator.language}}
 async function fbSend(d){if(!fbCan())throw new Error('sem conta');const doc={by:S.uid,name:(()=>{try{return myName()}catch{return''}})(),kind:d.kind,text:String(d.text||'').slice(0,3000),ctx:fbCtx(),log:FB_LOG.slice(-15).join('\n').slice(0,4000),err:d.err||null,img:d.img||null,t:Date.now(),status:'open'};

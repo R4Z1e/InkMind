@@ -600,11 +600,11 @@ async def t_apresentacao(b):
     await pg.click('[data-lp=write]'); await pg.wait_for_timeout(300)
     check(await pg.locator('#lp').count() == 0 and 'Crie sua conta' in await pg.inner_text('#inkLogin h1'), 'Começar a escrever leva a criar conta')
     await pg.fill('#ilE', 'novata@teste.com'); await pg.fill('#ilP', 'segredo1'); await pg.click('#ilUp'); await pg.wait_for_selector('.home', timeout=20000)
-    check(await pg.locator('.stcard').count() == 2, 'Estante vazia oferece livro ou campanha')
+    check(await pg.locator('.stcard').count() == 2, 'Estúdio vazio oferece livro ou campanha')
     await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_selector('.home', timeout=20000); check(await pg.locator('#lp').count() == 0, 'quem já entrou não vê de novo')
-    await pg.evaluate("window._b=busy('Gerando…'),0"); await pg.wait_for_selector('.busy .pena.ok'); check(True, 'carregamento usa a pena'); await pg.evaluate('_b.done()'); check(await pg.locator('.shelfhome .r4').count() == 1, 'assinatura no fim da Estante')
+    await pg.evaluate("window._b=busy('Gerando…'),0"); await pg.wait_for_selector('.busy .pena.ok'); check(True, 'carregamento usa a pena'); await pg.evaluate('_b.done()'); check(await pg.locator('.shelfhome .r4').count() == 1, 'assinatura no fim do Estúdio')
     await pg.evaluate('ACT.lpOpen(),0'); check('Voltar ao app' in await pg.inner_text('.lp-top'), 'dá para rever pelo menu da conta')
-    await pg.click('[data-lp=in]'); check(await pg.locator('#lp').count() == 0 and await pg.locator('.home').count() == 1, 'volta para a Estante')
+    await pg.click('[data-lp=in]'); check(await pg.locator('#lp').count() == 0 and await pg.locator('.home').count() == 1, 'volta para o Estúdio')
     c.no_errors()
   async with Ctx(b) as c:
     m = await c.user('mestre'); await new_project(m, 'rpg', 'Convite'); gid = await open_table(m); code = await m.evaluate("T.game.code||T.gid")
@@ -616,6 +616,28 @@ async def t_apresentacao(b):
     v = await c.page('visita', init=FB.replace('window.INK_NOLP=1;', ''), vp={'width': 360, 'height': 740}); await v.wait_for_selector('#lp h1')
     check(await v.evaluate('lp.scrollWidth<=lp.clientWidth'), 'cabe em 360 px'); await v.wait_for_selector('#inkLogin', state='attached', timeout=20000)
     await v.click('[data-lp=guest]'); await v.fill('#ilNick', 'Lia'); await v.click('#ilAn'); await v.wait_for_selector('#exList', timeout=20000); check(True, 'visitante cai nas mesas abertas'); c.no_errors()
+
+async def t_ambientes(b):
+  async with Ctx(b) as c:
+    m = await c.user('marina'); await new_project(m, 'book', 'Fogo e Cinzas'); await type_in(m, 'O reino apagou a própria história.', 2500)
+    await m.evaluate("ACT.chAdd()"); await m.wait_for_timeout(700); await type_in(m, 'Segundo capítulo.', 2500); await m.evaluate("P().genre='Fantasia';saveProject();publishProject()"); await m.wait_for_timeout(1500)
+    a = await c.user('pedro'); nav = await a.evaluate("[...document.querySelectorAll('.hnav [data-k]')].map(b=>b.textContent.trim()).join()")
+    check(nav == 'Descobrir,Livros,RPG,Comunidade,Biblioteca,Estúdio', f'seis ambientes no topo ({nav})')
+    await a.click('.hnav [data-k=discover]'); await a.wait_for_selector('#exList .book'); check('Fogo e Cinzas' in await a.inner_text('#exList'), 'Descobrir mostra o que foi publicado')
+    await a.click('.hnav [data-k=books]'); await a.wait_for_selector('#exList .book'); await a.click('#exList .book'); await a.click('.dlg-f .btn:has-text("Ler")'); await a.wait_for_selector('#rdNext'); await a.wait_for_timeout(500); await a.click('#rdNext'); await a.wait_for_timeout(600)
+    await a.click('[data-act=libDone]'); check('Lido' in await a.inner_text('#rdDone'), 'marcar como lido'); await a.click('[data-act=libDone]')
+    await a.click('[data-act=envBack]'); await a.wait_for_selector('#exRead'); check('Capítulo 2 de 2' in await a.inner_text('#exRead'), 'Livros mostra Continuar lendo no capítulo certo')
+    await a.evaluate('flushWrites&&flushWrites()'); await a.wait_for_timeout(900); await a.reload(wait_until='domcontentloaded'); await a.wait_for_selector('.home', timeout=20000)
+    await a.click('.hnav [data-k=library]'); await a.wait_for_selector('#lbRead .rdrow'); check('Fogo e Cinzas' in await a.inner_text('#lbRead'), 'Biblioteca guarda a leitura na conta (continua depois de recarregar)')
+    await a.click('#lbRead .rdrow'); await a.wait_for_selector('#rdCh'); await a.wait_for_timeout(600); check(await a.evaluate('RD.idx') == 1, 'reabre no capítulo em que parou'); await a.click('[data-act=envBack]'); await a.wait_for_selector('#lbRead')
+    await a.click('.hnav [data-k=community]'); await a.wait_for_selector('#cmAut .au'); await a.click('#cmAut [data-act=follow]'); await a.click('.hnav [data-k=community]'); await a.wait_for_selector('#cmBody .shelf .book'); check('Fogo e Cinzas' in await a.inner_text('#cmBody .shelf'), 'seguir um autor traz as publicações dele')
+    await a.click('#cmAut .au-m'); await a.wait_for_selector('.au-top'); check('marina' in await a.inner_text('.au-top') and await a.locator('.shelf .book').count() == 1, 'página do autor com as obras')
+    await a.click('.hnav [data-k=rpg]'); await a.wait_for_selector('#mesas .vh [data-act=joinByCode]'); check(await a.locator('#exMesas').count() == 1 and await a.locator('.lr').count() == 5, 'RPG reúne campanhas, mesas, código e Aprender')
+    await a.set_viewport_size({'width': 360, 'height': 740}); await a.wait_for_timeout(300)
+    for k in ('discover', 'books', 'rpg', 'community', 'library', 'studio'):
+      await a.evaluate(f"envGo('{k}'),0"); await a.wait_for_timeout(900); w = await a.evaluate("[$('.home').scrollWidth,innerWidth,document.querySelectorAll('.hnav button').length&&[...document.querySelectorAll('.hnav button')].filter(b=>b.offsetWidth).length]"); check(w[0] <= w[1] and w[2] == 5, f'{k} cabe em 360 px com 5 botões embaixo ({w})')
+    await a.click('[data-act=envMore]'); await a.wait_for_selector('.ik-pop'); check('Biblioteca' in await a.inner_text('.ik-pop') and 'Comunidade' in await a.inner_text('.ik-pop'), 'Mais abre Comunidade e Biblioteca')
+    c.no_errors()
 
 async def t_visual(b):
   async with Ctx(b) as c:
@@ -636,7 +658,7 @@ async def t_visual(b):
 
 TESTS = [('modo_local', t_modo_local), ('conta_nuvem', t_conta_nuvem), ('economia', t_economia), ('mesa_visitante', t_mesa_visitante),
          ('combate', t_combate), ('mapa_secreto', t_mapa_secreto), ('coautoria', t_coautoria), ('moderacao_conta', t_moderacao_conta),
-         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo), ('apresentacao', t_apresentacao), ('visual', t_visual)]
+         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo), ('apresentacao', t_apresentacao), ('visual', t_visual), ('ambientes', t_ambientes)]
 
 async def main():
   only = sys.argv[1:]; fails = []

@@ -86,5 +86,5 @@ function modFocus(e){const page=$('#page');if(!page)return;const map=[];let str=
   target=a[0].parentElement}
  else if(map.length){const a=map[Math.min(map.length-1,Math.floor((e.pos||0)*map.length))];target=a[0].parentElement;toast('O trecho mudou desde então — mostrando a região aproximada.')}
  if(target){const blk=target.closest('p,h1,h2,h3,h4,blockquote,li,div')||target;blk.scrollIntoView({block:'center',behavior:'smooth'});blk.classList.add('mod-flash');setTimeout(()=>blk.classList.remove('mod-flash'),2200)}}
-/* selo na Estante: projetos com mudanças de coautores ainda não vistas */
+/* selo no Estúdio: projetos com mudanças de coautores ainda não vistas */
 {const _rh=renderHome;renderHome=function(...a){const r=_rh.apply(this,a);try{for(const p of S.projects||[]){const n=modUnread(p).length;if(!n)continue;const b=$(`.book[data-id="${p.id}"]`);if(b&&!b.querySelector('.mod-pbadge'))b.insertAdjacentHTML('beforeend',`<span class="mod-pbadge" title="${n} mudança(s) de coautores desde a sua última visita">✍️ ${n}</span>`)}}catch{}return r}}
