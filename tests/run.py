@@ -39,7 +39,7 @@ async def route(r):
 class Ctx:
   def __init__(self, b): self.b = b; self.errs = []
   async def __aenter__(self):
-    self.ctx = await self.b.new_context(viewport={'width': 1360, 'height': 860}); await self.ctx.route('**/*', route); return self
+    self.ctx = await self.b.new_context(viewport={'width': 1360, 'height': 860}, device_scale_factor=float(os.environ.get('ESCALA', 1))); await self.ctx.route('**/*', route); return self
   async def __aexit__(self, *a): await self.ctx.close()
   async def page(self, name, init=FB, url='index.html', vp=None):
     pg = await self.ctx.new_page()
@@ -590,7 +590,11 @@ async def t_layout_capitulo(b):
 async def t_apresentacao(b):
   async with Ctx(b) as c:
     pg = await c.page('novo', init=FB.replace('window.INK_NOLP=1;', '')); await pg.wait_for_selector('#lp h1')
-    check(await pg.evaluate("[...document.querySelectorAll('#lp img')].every(i=>i.alt)"), 'página de apresentação aparece para quem é novo')
+    check(await pg.evaluate("[...document.querySelectorAll('#lp img:not(.lp-dlg img)')].every(i=>i.alt)"), 'página de apresentação aparece para quem é novo')
+    check(await pg.locator('.lp-grid .lp-shot img').count() == 12 and await pg.locator('.lp-ft [aria-label=R4Z1]').count() == 1, '12 funções com imagem e assinatura R4Z1')
+    await pg.wait_for_function("+(document.querySelector('#lpPena .pena')||{dataset:{}}).dataset.t>5200", timeout=20000)
+    check(await pg.evaluate("(()=>{const c=document.querySelector('#lpPena .pena'),x=c.getContext('2d'),a=(l,t,w,h)=>{const d=x.getImageData(l-560,t-165,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>120)n++;return n/(w*h)};return [a(640,410,24,90),a(815,470,20,36),a(1046,430,18,70)].every(v=>v>.6)})()"), 'a pena escreveu o nome inteiro')
+    await pg.click('[data-big=layout]'); check(await pg.evaluate('lpD.open'), 'imagem amplia ao toque'); await pg.click('.lp-dlg img'); check(not await pg.evaluate('lpD.open'), 'e fecha')
     await pg.wait_for_selector('#inkLogin', state='attached', timeout=20000)
     await pg.fill('#lpC', '???'); await pg.click('#lpF button'); check('Não reconheci' in await pg.inner_text('#lpEr'), 'código inválido avisa')
     await pg.click('[data-lp=write]'); await pg.wait_for_timeout(300)
@@ -598,6 +602,7 @@ async def t_apresentacao(b):
     await pg.fill('#ilE', 'novata@teste.com'); await pg.fill('#ilP', 'segredo1'); await pg.click('#ilUp'); await pg.wait_for_selector('.home', timeout=20000)
     check(await pg.locator('.stcard').count() == 2, 'Estante vazia oferece livro ou campanha')
     await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_selector('.home', timeout=20000); check(await pg.locator('#lp').count() == 0, 'quem já entrou não vê de novo')
+    await pg.evaluate("window._b=busy('Gerando…'),0"); await pg.wait_for_selector('.busy .pena.ok'); check(True, 'carregamento usa a pena'); await pg.evaluate('_b.done()'); check(await pg.locator('.shelfhome .r4').count() == 1, 'assinatura no fim da Estante')
     await pg.evaluate('ACT.lpOpen(),0'); check('Voltar ao app' in await pg.inner_text('.lp-top'), 'dá para rever pelo menu da conta')
     await pg.click('[data-lp=in]'); check(await pg.locator('#lp').count() == 0 and await pg.locator('.home').count() == 1, 'volta para a Estante')
     c.no_errors()

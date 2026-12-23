@@ -9,6 +9,7 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 |---|---|
 | `index.html` | Só a estrutura: carrega `css/inkmind.css` e os scripts de `js/` em ordem |
 | `css/inkmind.css` | Todo o visual (temas claro/escuro, estante, editor, mesa, celular) |
+| `js/00-pena.js` | A pena que escreve "Inkmind": abertura, carregamentos (troca todo `.spin`) e apresentação |
 | `js/01-base.js` | Utilidades, estado (`S`), armazenamento (`Store`), imagens, fontes, diálogos, cliques (`ACT`) |
 | `js/02-estante.js` | Estante, pastas, abrir/criar projetos |
 | `js/03-editor.js` | Área de trabalho: capítulos, editor, compêndio, galeria, estilo do livro, exportações |
@@ -77,3 +78,5 @@ No computador: veja as instruções no topo de `tests/run.py`.
 
 Cota diária do projeto inteiro: 50 mil leituras, 20 mil gravações, 20 mil exclusões, 1 GiB guardado.
 O painel 🛡 Moderação mostra o consumo do aparelho; o total fica no console do Firebase → Firestore → Uso.
+
+**Imagens da apresentação:** `python3 tests/telas.py` refaz as `img/f-*.webp` a partir do próprio app (opcional: `ESCALA=1.5`, `LOCAL_FONTS`).

@@ -2,7 +2,7 @@
 
 Escreva • Publique • Jogue • Viva suas histórias
 
-**Versão atual:** v44 — 23/12/2026 (Visual novo: apresentação do site, Estante, Mesa e Editor)
+**Versão atual:** v45 — 23/12/2026 (A pena que escreve o nome, imagens das funções e assinatura R4Z1)
 
 App para escrever livros e criar/jogar RPG de mesa: editor com ferramentas do Word, compêndio do mundo, visualização de impressão com sumário automático, exportação (PDF, Word, EPUB, HTML, Markdown, TXT) e mesa de RPG com mapas, fichas e dados.
 
