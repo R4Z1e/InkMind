@@ -238,8 +238,8 @@ async function publishProject(){
   for(const id of prev)if(!toc.some(t=>t.id===id))await S.db.doc(bp+'/ch/'+id).delete().catch(()=>{});
   const s=p.settings;const author=p.author||myName();
   await S.db.doc(bp).set({id:p.id,kind:p.type==='rpg'?'rpg':'book',title:p.title,author,synopsis:p.synopsis||'',cover:p.cover||null,genre:p.genre||'',settings:{bodyFont:s.bodyFont,headFont:s.headFont,fontSize:s.fontSize,lineHeight:s.lineHeight,paraStyle:s.paraStyle,align:s.align,dropcap:s.dropcap},toc,updatedAt:Date.now()});
-  const sum={id:p.id,kind:p.type==='rpg'?'rpg':'book',title:p.title,author,genre:p.genre||'',synopsis:(p.synopsis||'').slice(0,400),cover:p.cover||null,chapters:toc.length,words,updatedAt:Date.now()};
-  const idx=S.db.doc(base),is=await idx.get();if(is.exists)await idx.update({items:{[p.id]:sum}});else await idx.set({uid:S.uid,items:{[p.id]:sum}});
+  const pb=p.pub||{};const sum={id:p.id,kind:p.type==='rpg'?'rpg':'book',title:p.title,author,genre:p.genre||'',synopsis:(p.synopsis||'').slice(0,400),cover:p.cover||null,chapters:toc.length,words,updatedAt:Date.now(),st:pb.st||'andamento',age:pb.age||'',tags:(pb.tags||[]).slice(0,8)};
+  const idx=S.db.doc(base),is=await idx.get();{const o=is.exists&&((is.data()||{}).items||{})[p.id];sum.at0=o?(o.at0||o.updatedAt||Date.now()):Date.now()}if(is.exists)await idx.update({items:{[p.id]:sum}});else await idx.set({uid:S.uid,items:{[p.id]:sum}});
   await S.db.doc(base).update({about:{name:myName(),bio:String(prof().bio||'').slice(0,300),emoji:prof().emoji||'',color:prof().color||''}}).catch(e=>console.warn('autor',e));
   if(p.type==='rpg'){const gr=S.db.doc('games/'+p.id);try{const gs=await gr.get();if(gs.exists)await gr.update({published:true,title:p.title,synopsis:p.synopsis||'',cover:p.cover||null,genre:p.genre||''});else await gr.set({kind:'game',id:p.id,title:p.title,masterId:S.uid,createdAt:Date.now(),template:presetTpl('classico'),chars:[],skills:[],items:[],activeMap:null,mrolls:[],published:true,synopsis:p.synopsis||'',cover:p.cover||null,genre:p.genre||''})}catch(e){toast('O livro foi publicado, mas a mesa de jogo precisa do dono do app para ser aberta ao público.','err')}}
   p.published={at:Date.now()};saveProject();toast(p.type==='rpg'?'Campanha publicada! Ela aparece na busca de RPG.':'Livro publicado! Ele aparece em Livros e Descobrir.');
@@ -257,39 +257,19 @@ ACT.pubUndo=async()=>{if(!await confirmDlg('Tirar este projeto das publicações
 ACT.explore=async()=>{S.env='discover';if(S.P){await flushChapter();saveProject.flush()}closeTable();T.gid=null;renderExplore()};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 async function loadPubs(){if(S.backend!=='cloud')return S.pubs=S.pubs||[];if(S.pubs&&S._pubsAt&&Date.now()-S._pubsAt<180000)return S.pubs;
- try{const snap=await withTimeout(S.db.collection('pubs').get(),15000);S._pubsAt=Date.now();const items=[];S.authors={};snap.docs.forEach(d=>{const D=d.data()||{},it=D.items||{};if(D.about)S.authors[d.id]=D.about;for(const k in it)if(it[k])items.push({...it[k],owner:d.id})});S.pubs=items.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))}
- catch(e){console.warn(e);S.pubs=S.pubs||[]}return S.pubs}
+ try{const snap=await withTimeout(S.db.collection('pubs').get(),15000);S._pubsAt=Date.now();const items=[],raw=[];S.authors={};snap.docs.forEach(d=>{const D=d.data()||{},it=D.items||{};raw.push({id:d.id,D});if(D.about)S.authors[d.id]=D.about;for(const k in it)if(it[k])items.push({...it[k],owner:d.id})});S.pubs=items.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));socBuild(raw)}
+ catch(e){console.warn(e);S.pubs=S.pubs||[]}if(!S.soc)socBuild([]);return S.pubs}
 function pubCard(p){return `<div class="book" data-act="pubOpen" data-o="${esc(p.owner)}" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.title)}">
    ${coverHTML(p)}
    <div class="book-meta"><b>${esc(p.title)}</b><small>${esc(p.author||'Autor desconhecido')}${p.owner===S.uid?' · seu':''}</small><small>${p.kind==='rpg'?'Campanha de RPG':(p.chapters||0)+(p.chapters===1?' capítulo':' capítulos')}${p.genre?' · '+esc(p.genre):''}</small>${p.kind==='rpg'?`<span class="pill mo" data-mo="${esc(p.id)}" data-mid="${esc(p.owner)}"></span>`:''}</div></div>`}
-/* Descobrir (tudo) e Livros (só livros, com gênero e ordem) usam a mesma lista #exList */
+/* Descobrir (tudo) e Livros (só livros): o desenho fica em js/42-descobrir.js */
 async function renderExplore(){
- S.P=null;S.cid=null;document.body.classList.remove('focus');const bk=S.env==='books';if(!bk)S.env='discover';S.exK=bk?'book':(S.exD||'all');S.exG=bk?S.exG||'':'';S.exS=S.exS||'new';
- $('#app').innerHTML=`<div class="home env-${S.env}">${envHead(S.env)}
-  <section class="hero env-h"><div class="grow"><h1>${bk?'Livros':'Descobrir'}</h1><p>${bk?'Leia o que a comunidade publicou e publique o seu.':'Histórias, autores e campanhas publicados no Inkmind.'}</p></div>${bk&&!VISITOR()?`<button class="btn primary" data-act="newProject" data-type="book">${I('plus')} Escrever um livro</button>`:''}</section>
-  <div class="homewrap env-tools"><label class="env-q">${I('search')}<input id="exq" type="search" aria-label="Buscar por título, autor ou gênero" placeholder="Buscar por título, autor ou gênero" value="${esc(S.exQ||'')}"></label>${bk?`<select id="exS" aria-label="Ordenar">${[['new','Mais recentes'],['az','Título A–Z'],['long','Mais longos'],['short','Mais curtos']].map(([k,l])=>`<option value="${k}" ${S.exS===k?'selected':''}>${l}</option>`).join('')}</select>`:`<div class="seg" id="exK">${[['all','Tudo'],['book','Livros'],['rpg','RPG']].map(([k,l])=>`<button data-k="${k}" class="${S.exK===k?'on':''}">${l}</button>`).join('')}</div>`}</div>
-  <div id="exTop"></div>
-  <div class="shelf" id="exList"><div class="empty" style="grid-column:1/-1"><div class="spin" style="margin:0 auto 10px"></div>Carregando publicações…</div></div><div id="exEnd"></div></div>`;
- $('#exq').oninput=debounce(()=>{S.exQ=$('#exq').value;drawExplore()},200);
- if($('#exS'))$('#exS').onchange=e=>{S.exS=e.target.value;drawExplore()};
- $$('#exK button').forEach(b=>b.onclick=()=>{S.exK=S.exD=b.dataset.k;$$('#exK button').forEach(x=>x.classList.toggle('on',x===b));drawExplore()});
- if(S.backend!=='cloud'){$('#exList').innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="big">Publicações indisponíveis</div><p>${FBAVAIL()?'<a href="#" data-act="inkLogin">Entre na sua conta do Inkmind</a>':'Abra o app no claude.ai'} para ver e publicar livros e RPGs.</p></div>`;return}
+ S.P=null;S.cid=null;document.body.classList.remove('focus');const bk=S.env==='books';if(!bk)S.env='discover';S.exK=bk?'book':(S.exD||'all');S.exS=S.exS||'new';
+ $('#app').innerHTML=`<div class="home env-${S.env}">${envHead(S.env)}${exShell(bk)}</div>`;exBind();
+ if(S.backend!=='cloud'){$('#exList').innerHTML=`<div class="env-empty" style="grid-column:1/-1">${I('user')}<div class="grow"><b>Publicações indisponíveis</b><p>${FBAVAIL()?'<a href="#" data-act="inkLogin">Entre na sua conta do Inkmind</a>':'Abra o app no claude.ai'} para ver e publicar livros e RPGs.</p></div></div>`;return}
  await loadPubs();drawExplore();
 }
-function drawExplore(){const box=$('#exList');if(!box||!S.pubs)return;const q=norm(S.exQ),k=S.exK,bk=S.env==='books';
- const L=S.pubs.filter(p=>(k==='all'||p.kind===k)&&(!S.exG||p.genre===S.exG)&&(!q||norm(p.title+' '+p.author+' '+p.genre+' '+p.synopsis).includes(q)));
- if(bk&&S.exS!=='new')L.sort(S.exS==='az'?(a,b)=>String(a.title).localeCompare(b.title,'pt'):(a,b)=>((b.words||0)-(a.words||0))*(S.exS==='long'?1:-1));
- envExtras(L,q);
- box.innerHTML=L.length?L.map(pubCard).join('')
-  :`<div class="empty" style="grid-column:1/-1"><div class="big">${S.pubs.length?'Nada encontrado':'Nada publicado ainda'}</div><p>${S.pubs.length?'Tente outra busca ou outro filtro.':'Seja o primeiro: abra um projeto no Estúdio e toque em Publicar → Exportar.'}</p></div>`;
- onPeersChange();
-}
-ACT.pubOpen=async el=>{const p=(S.pubs||[]).find(x=>x.owner===el.dataset.o&&x.id===el.dataset.id);if(!p)return;const on=p.kind==='rpg'?masterOnline(p.id,p.owner):null;
- const v=await modal({title:esc(p.title),wide:true,body:`<div class="row" style="align-items:flex-start;gap:16px;flex-wrap:wrap"><div style="width:130px;flex:none"><div class="cover ${p.cover?'hasimg':''}" style="${coverStyle(p)};padding:10px">${p.cover?`<img src="${esc(p.cover)}" alt="">`:''}<div class="ct" style="font-size:14px">${esc(p.title)}</div></div></div>
-  <div class="grow" style="min-width:200px"><p style="margin:0 0 6px"><button class="lnk" data-act="authorOpen" data-o="${esc(p.owner)}">${esc(p.author||'Autor desconhecido')}</button></p><div class="row wrap" style="gap:6px;margin-bottom:8px"><span class="pill">${p.kind==='rpg'?'Campanha de RPG':'Livro'}</span>${p.genre?`<span class="pill">${esc(p.genre)}</span>`:''}<span class="pill">${p.chapters||0} ${p.kind==='rpg'?'seções':'capítulos'}</span><span class="pill">${fmtK(p.words||0)} palavras</span></div>
-  <p class="muted">${esc(p.synopsis||'Sem sinopse.')}</p>${p.kind==='rpg'?`<div class="mstat ${on?'on':''}"><span class="d"></span>${on===null?'Status do mestre indisponível':on?'Mestre conectado agora':'Mestre offline — você poderá entrar quando ele se conectar'}</div>`:''}</div></div>`,
-  actions:[{label:'Fechar'},{label:libGet(p.owner,p.id)?'Na biblioteca ✓':'Guardar na biblioteca',value:'lib'},{label:'Ler',cls:p.kind==='rpg'?'':'primary',value:'read'},...(p.kind==='rpg'?[{label:'Ir para a mesa',cls:'primary',value:'play'}]:[])]});
- if(v==='lib')return libToggle(p);if(v==='read')renderReader(p.owner,p.id,(libGet(p.owner,p.id)||{}).i||0);if(v==='play')openTable(p.id,{fromExplore:true})};
+function drawExplore(){exDraw()}
 const RD={};
 async function renderReader(owner,pid,idx){
  const b=busy('Abrindo…');let book=null;try{const s=await S.db.doc(`pubs/${owner}/books/${pid}`).get();book=s.exists?s.data():null}catch{}finally{b.done()}

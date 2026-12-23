@@ -600,7 +600,7 @@ async def t_apresentacao(b):
     await pg.click('[data-lp=write]'); await pg.wait_for_timeout(300)
     check(await pg.locator('#lp').count() == 0 and 'Crie sua conta' in await pg.inner_text('#inkLogin h1'), 'Começar a escrever leva a criar conta')
     await pg.fill('#ilE', 'novata@teste.com'); await pg.fill('#ilP', 'segredo1'); await pg.click('#ilUp'); await pg.wait_for_selector('.home', timeout=20000)
-    check(await pg.locator('.stcard').count() == 2, 'Estúdio vazio oferece livro ou campanha')
+    check(await pg.locator('.dbtn').count() == 2 and await pg.locator('#dAct .env-empty').count() == 1, 'Estúdio vazio oferece livro ou campanha')
     await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_selector('.home', timeout=20000); check(await pg.locator('#lp').count() == 0, 'quem já entrou não vê de novo')
     await pg.evaluate("window._b=busy('Gerando…'),0"); await pg.wait_for_selector('.busy .pena.ok'); check(True, 'carregamento usa a pena'); await pg.evaluate('_b.done()'); check(await pg.locator('.shelfhome .r4').count() == 1, 'assinatura no fim do Estúdio')
     await pg.evaluate('ACT.lpOpen(),0'); check('Voltar ao app' in await pg.inner_text('.lp-top'), 'dá para rever pelo menu da conta')
@@ -624,9 +624,9 @@ async def t_ambientes(b):
     a = await c.user('pedro'); nav = await a.evaluate("[...document.querySelectorAll('.hnav [data-k]')].map(b=>b.textContent.trim()).join()")
     check(nav == 'Descobrir,Livros,RPG,Comunidade,Biblioteca,Estúdio', f'seis ambientes no topo ({nav})')
     await a.click('.hnav [data-k=discover]'); await a.wait_for_selector('#exList .book'); check('Fogo e Cinzas' in await a.inner_text('#exList'), 'Descobrir mostra o que foi publicado')
-    await a.click('.hnav [data-k=books]'); await a.wait_for_selector('#exList .book'); await a.click('#exList .book'); await a.click('.dlg-f .btn:has-text("Ler")'); await a.wait_for_selector('#rdNext'); await a.wait_for_timeout(500); await a.click('#rdNext'); await a.wait_for_timeout(600)
+    await a.click('.hnav [data-k=books]'); await a.wait_for_selector('#exList .book'); await a.click('#exList .book'); await a.wait_for_selector('.bk'); await a.click('.bk-act [data-act=bkRead]'); await a.wait_for_selector('#rdNext'); await a.wait_for_timeout(500); await a.click('#rdNext'); await a.wait_for_timeout(600)
     await a.click('[data-act=libDone]'); check('Lido' in await a.inner_text('#rdDone'), 'marcar como lido'); await a.click('[data-act=libDone]')
-    await a.click('[data-act=envBack]'); await a.wait_for_selector('#exRead'); check('Capítulo 2 de 2' in await a.inner_text('#exRead'), 'Livros mostra Continuar lendo no capítulo certo')
+    await a.click('[data-act=envBack]'); await a.wait_for_selector('.bk'); await a.click('[data-act=envBack]'); await a.wait_for_selector('#exRead'); check('Capítulo 2 de 2' in await a.inner_text('#exRead'), 'Livros mostra Continuar lendo no capítulo certo')
     await a.evaluate('flushWrites&&flushWrites()'); await a.wait_for_timeout(900); await a.reload(wait_until='domcontentloaded'); await a.wait_for_selector('.home', timeout=20000)
     await a.click('.hnav [data-k=library]'); await a.wait_for_selector('#lbRead .rdrow'); check('Fogo e Cinzas' in await a.inner_text('#lbRead'), 'Biblioteca guarda a leitura na conta (continua depois de recarregar)')
     await a.click('#lbRead .rdrow'); await a.wait_for_selector('#rdCh'); await a.wait_for_timeout(600); check(await a.evaluate('RD.idx') == 1, 'reabre no capítulo em que parou'); await a.click('[data-act=envBack]'); await a.wait_for_selector('#lbRead')
@@ -637,6 +637,34 @@ async def t_ambientes(b):
     for k in ('discover', 'books', 'rpg', 'community', 'library', 'studio'):
       await a.evaluate(f"envGo('{k}'),0"); await a.wait_for_timeout(900); w = await a.evaluate("[$('.home').scrollWidth,innerWidth,document.querySelectorAll('.hnav button').length&&[...document.querySelectorAll('.hnav button')].filter(b=>b.offsetWidth).length]"); check(w[0] <= w[1] and w[2] == 5, f'{k} cabe em 360 px com 5 botões embaixo ({w})')
     await a.click('[data-act=envMore]'); await a.wait_for_selector('.ik-pop'); check('Biblioteca' in await a.inner_text('.ik-pop') and 'Comunidade' in await a.inner_text('.ik-pop'), 'Mais abre Comunidade e Biblioteca')
+    c.no_errors()
+
+async def t_vitrine(b):
+  async with Ctx(b) as c:
+    m = await c.user('marina')
+    for t, g, st, age, tag in (('Fogo e Cinzas', 'Fantasia', 'completa', '14', 'guerra'), ('Sal na Janela', 'Romance', 'andamento', 'L', 'cartas'), ('Trem Noturno', 'Terror', 'andamento', '18', 'trem')):
+      await new_project(m, 'book', t); await type_in(m, 'Era uma vez ' + t, 2500); await m.evaluate("([g,st,age,tag])=>{P().genre=g;P().synopsis='Sinopse de '+P().title;P().pub={st,age,tags:[tag]};saveProject();return publishProject()}", [g, st, age, tag]); await m.wait_for_timeout(400); await m.evaluate('ACT.home(),0'); await m.wait_for_selector('.dash')
+    a = await c.user('pedro'); await a.evaluate("envGo('discover'),0"); await a.wait_for_selector('#exList .book')
+    names = lambda: a.evaluate("[...document.querySelectorAll('#exList .book-meta>b')].map(x=>x.textContent).join()")
+    check(await a.locator('.ban').count() == 1 and len((await names()).split(',')) == 3, 'Descobrir com banner e publicações')
+    for q, r in (('#guerra', 'Fogo e Cinzas'), ('romance', 'Sal na Janela'), ('marina trem', 'Trem Noturno'), ('sinopse cinzas', 'Fogo e Cinzas')):
+      await a.fill('#exq', q); await a.wait_for_timeout(400); check(await names() == r, f'pesquisa por "{q}" acha {r} ({await names()})')
+    await a.fill('#exq', ''); await a.wait_for_timeout(400); await a.click('[data-act=exFil]'); await a.select_option('[data-f=st]', 'completa'); check(await names() == 'Fogo e Cinzas', 'filtro: completas'); await a.select_option('[data-f=st]', '')
+    await a.select_option('[data-f=age]', '14'); check(set((await names()).split(',')) == {'Fogo e Cinzas', 'Sal na Janela'}, 'filtro: classificação até 14'); await a.click('#exFil [data-act=exClr]')
+    await a.click('#exG [data-g=Terror]'); check(await names() == 'Trem Noturno', 'filtro por gênero'); await a.click('#exG [data-g=""]')
+    await a.click('#exList .book:has-text("Sal na Janela")'); await a.wait_for_selector('.toc'); await a.click('.stars.edt [data-s="4"]'); await a.click('#bkLike'); await a.fill('#cmX', '<img src=x onerror=alert(1)> Adorei'); await a.click('#cmF button'); await a.wait_for_selector('.cms li')
+    check('<img' in await a.inner_text('.cms li') and await a.locator('.cms li img').count() == 0, 'comentário vira texto, nunca código')
+    await a.wait_for_timeout(500); await a.reload(wait_until='domcontentloaded'); await a.wait_for_selector('.dash', timeout=20000); await a.evaluate("envGo('discover'),0"); await a.wait_for_selector('#exList .book')
+    await a.select_option('#exS', 'rate'); n1 = (await names()).split(',')[0]; await a.select_option('#exS', 'com'); n2 = (await names()).split(',')[0]; await a.select_option('#exS', 'pop'); check(n1 == n2 == (await names()).split(',')[0] == 'Sal na Janela', 'ordens melhor avaliadas, mais comentadas e mais populares usam as reações reais')
+    await a.click('[data-act=exFil]') if await a.evaluate("$('#exFil').hidden") else None; await a.select_option('[data-f=rate]', '4'); check(await names() == 'Sal na Janela', 'filtro por avaliação')
+    await m.evaluate("S._pubsAt=0;ACT.home(),0"); await m.wait_for_selector('.bell .bdg'); check('comentou' in await m.inner_text('#dAct') and 'deu nota 4' in await m.inner_text('#dAct'), 'autora vê a reação na atividade')
+    await m.click('.bell'); await m.wait_for_selector('#ntf .act'); await m.wait_for_timeout(300); check('pedro' in await m.inner_text('#ntf') and await m.locator('.bell .bdg').count() == 0, 'notificações abrem e o selo some')
+    await m.click('#ntf .act:has-text("comentou")'); await m.wait_for_selector('.cms li'); check(await m.locator('.stars.edt').count() == 0 and await m.locator('#bkLike').count() == 0, 'autora não avalia o próprio livro')
+    await m.click('.cms [data-act=cmMenu]'); await m.click('.ik-pop .ik-it:has-text("Esconder")'); await m.wait_for_timeout(500); check(await m.locator('.cms li').count() == 0, 'autora esconde comentário no livro dela')
+    await a.evaluate("envGo('discover'),0"); await a.wait_for_selector('#exList .book'); await a.click('#exList .book:has-text("Trem Noturno")'); await a.wait_for_selector('.bk'); await a.click('[data-act=bkRead]'); await a.wait_for_selector('.dlg-f'); check('18 anos' in await a.inner_text('.dlg'), 'aviso antes de obra para maiores'); await a.keyboard.press('Escape')
+    await a.set_viewport_size({'width': 360, 'height': 740})
+    for k in ('discover', 'books', 'studio', 'worlds'):
+      await a.evaluate("document.querySelectorAll('.ov').forEach(x=>x.remove())"); await a.evaluate(f"envGo('{k}'),0"); await a.wait_for_timeout(700); w = await a.evaluate("[$('.home').scrollWidth,innerWidth]"); check(w[0] <= w[1], f'{k} cabe em 360 px ({w})')
     c.no_errors()
 
 async def t_visual(b):
@@ -658,7 +686,7 @@ async def t_visual(b):
 
 TESTS = [('modo_local', t_modo_local), ('conta_nuvem', t_conta_nuvem), ('economia', t_economia), ('mesa_visitante', t_mesa_visitante),
          ('combate', t_combate), ('mapa_secreto', t_mapa_secreto), ('coautoria', t_coautoria), ('moderacao_conta', t_moderacao_conta),
-         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo), ('apresentacao', t_apresentacao), ('visual', t_visual), ('ambientes', t_ambientes)]
+         ('levar_para_o_site', t_levar_para_o_site), ('celular', t_celular), ('menus', t_menus), ('revisor', t_revisor), ('relatos', t_relatos), ('zoom', t_zoom), ('telao', t_telao), ('rotulo', t_rotulo), ('previa_celular', t_previa_celular), ('modificacoes', t_modificacoes), ('lojas', t_lojas), ('cyberpunk', t_cyberpunk), ('offline_abrir', t_offline_abrir), ('offline_rascunhos', t_offline_rascunhos), ('offline_mesa', t_offline_mesa), ('layout', t_layout), ('fontes', t_fontes), ('layout_capitulo', t_layout_capitulo), ('apresentacao', t_apresentacao), ('visual', t_visual), ('ambientes', t_ambientes), ('vitrine', t_vitrine)]
 
 async def main():
   only = sys.argv[1:]; fails = []

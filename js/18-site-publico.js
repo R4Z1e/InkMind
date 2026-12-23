@@ -45,7 +45,7 @@ function moreMenu(el,t){const its=[];
  if(isAdminU()){const hid=S.hidden.has(t.type==='game'?hidGame(t.id):hidPub(t.owner,t.id));its.push('-',{i:'🛡',t:hid?'Reexibir (moderação)':'Ocultar (moderação)',run:()=>modHide(t,!hid)})}
  if(!its.length)return;ikMenu(el,its,{title:t.title})}
 function decorateExplore(){if(!(ACL()||VISITOR()))return;
- $$('#exList .book[data-o]').forEach(c=>{if(c.querySelector('.ex-more'))return;const p=(S.pubs||[]).find(x=>x.owner===c.dataset.o&&x.id===c.dataset.id)||{};
+ $$('.home .book[data-o]').forEach(c=>{if(c.querySelector('.ex-more'))return;const p=(S.pubs||[]).find(x=>x.owner===c.dataset.o&&x.id===c.dataset.id)||{};
   c.insertAdjacentHTML('beforeend','<button class="ex-more" title="Mais opções">⋯</button>');c.querySelector('.ex-more').onclick=e=>{e.stopPropagation();moreMenu(e.currentTarget,{type:'pub',id:c.dataset.id,owner:c.dataset.o,ownerName:p.author,title:p.title})}});
  $$('#exMesaList .mesa').forEach(c=>{if(c.querySelector('.ex-more')||!c.dataset.gid)return;
   c.insertAdjacentHTML('beforeend','<button class="ex-more" title="Mais opções">⋯</button>');c.querySelector('.ex-more').onclick=e=>{e.stopPropagation();moreMenu(e.currentTarget,{type:'game',id:c.dataset.gid,owner:c.dataset.mid,ownerName:c.dataset.mname,title:c.dataset.title})}})}

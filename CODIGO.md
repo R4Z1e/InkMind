@@ -51,6 +51,8 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `js/39-apresentacao.js` | Página de apresentação do site (antes de entrar), convite por código e menu da conta → Ver apresentação |
 | `js/40-ambientes.js` | Os seis ambientes (Descobrir, Livros, RPG, Comunidade, Biblioteca, Estúdio): topo, navegação do celular, página do autor, leituras, coleções e quem a pessoa segue (tudo em `S.prefs`) |
 | `js/41-icones.js` | Ícones padronizados: troca os emojis da interface pelos ícones de traço (nunca os do conteúdo) |
+| `js/42-descobrir.js` | Vitrine (Descobrir e Livros): pesquisa, filtros, ordem, recomendações; página do livro; curtidas, notas e comentários (cada pessoa grava só em `pubs/{uid}.re` e `.cm`); situação, classificação e tags da publicação (`p.pub`) |
+| `js/43-painel.js` | Painel principal do Estúdio (continue criando, seus espaços, atividade recente), Meus mundos, notificações e configurações |
 | `js/lib/spell-worker.js` | Leitor dos dicionários (Web Worker), gerado de `tools/spell-worker-src.js` |
 | `dict/` | Dicionários baixáveis (`*.trie.gz`) e suas licenças (`dict/LEIA-ME.md`) |
 | `js/99-inicio.js` | Inicialização (sempre por último) |
