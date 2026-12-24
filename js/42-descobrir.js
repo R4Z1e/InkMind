@@ -85,7 +85,7 @@ function exDraw(){const box=$('#exList');if(!box||!S.pubs)return;const q=norm(S.
    (S.exK!=='book'?crow('dsRpg','Campanhas de RPG','',pubSort(rp,'new').slice(0,12),1):'');
   const au=authorsOf(all).sort((a,b)=>authorPop(b,all)-authorPop(a,all)||b.n-a.n).slice(0,6);end.innerHTML=au.length?envSec('exAut',secH('Autores em destaque','',`<button class="btn ghost" data-act="env" data-k="community">Ver todos</button>`),`<div class="au-grid">${au.map(authorCard).join('')}</div>`):''}
  $('#exHd').innerHTML=S.pubs.length?secH(browse?(bk?'Todos os livros':'Todas as publicações'):`${L.length} ${L.length===1?'resultado':'resultados'}`,'',browse?'':'<button class="btn ghost" data-act="exClr">Limpar</button>'):'';
- box.innerHTML=L.length?L.slice(0,N).map(pubCard).join(''):`<div class="env-empty" style="grid-column:1/-1"><span class="ee-i">${I(S.pubs.length?'search':'book')}</span><div class="grow"><b>${S.pubs.length?'Nada encontrado':'Nada publicado ainda'}</b><p>${S.pubs.length?'Tente outra palavra ou menos filtros.':'Seja o primeiro: abra um projeto no Estúdio e vá em Publicar → Exportar.'}</p></div></div>`;
+ box.innerHTML=L.length?L.slice(0,N).map(pubCard).join(''):`<div class="env-empty" style="grid-column:1/-1"><span class="ee-i">${I(S.pubs.length?'search':'book')}</span><div class="grow"><b>${S.pubs.length?'Nada encontrado':'Nada publicado ainda'}</b><p>${S.pubs.length?'Tente outra palavra ou menos filtros.':'Seja o primeiro: abra um projeto no Estúdio e toque em Publicar.'}</p></div></div>`;
  $('#exMo').innerHTML=L.length>N?`<button class="btn" data-act="exMoreB">Mostrar mais</button>`:'';
  onPeersChange()}
 const authorPop=(a,all)=>all.filter(p=>p.owner===a.uid).reduce((s,p)=>s+socOf(p).pop,0);

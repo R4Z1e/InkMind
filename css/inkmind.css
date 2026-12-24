@@ -1575,3 +1575,10 @@ body.focus .edbar{display:none}body.focus .edw{grid-template-rows:minmax(0,1fr)}
 .pp-l .cover.cmini{width:64px;flex:none}.fil [data-act=exClr]{grid-column:1/-1;justify-self:start}
 .pubcard,.pubcard .pfs,.pubcard .pf>*{min-width:0}.pubcard select{width:100%;min-width:0}
 .scrollview .grid2>*,.scrollview .grid3>*{min-width:0}@media (max-width:860px){.scrollview .grid2{grid-template-columns:minmax(0,1fr)}}
+
+/* ============ v53: aba No Inkmind ============ */
+.pubv .grid2{grid-template-columns:minmax(0,680px)}.pub-st{margin:0 0 14px;font-size:15px;color:var(--muted)}.pub-st b{color:var(--ink)}.pub-st b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:8px}.pub-st.on b::before{background:#4cb782}
+.pubcard .notice .btn{margin-top:12px}.pub-to .btn{margin-top:4px}
+.pub-go{position:sticky;bottom:0;background:var(--panel);padding:12px 0;z-index:2}
+.col-fab svg{width:21px;height:21px}
+@media (max-width:860px){.pub-go .btn.primary{flex:1 1 100%;min-height:48px}.pub-go .btn:not(.primary){flex:1;min-height:44px}}

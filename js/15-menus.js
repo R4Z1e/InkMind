@@ -43,7 +43,7 @@ ACT.gConv=el=>{const g=gItem(el);if(!g)return;S.conv={src:g.src,name:g.name};sho
 {const f=RENDER.style;RENDER.style=function(...a){const r=f.apply(this,a);const vh=$('#view .vh');
  $$('#view .card').forEach(c=>{const h=c.querySelector('h3');if(h&&/Tema do aplicativo/.test(h.textContent))c.style.display='none'});
  const h2=vh&&vh.querySelector('h2');if(h2)h2.textContent='Estilo do livro';
- if(vh&&!$('#view .ik-hint'))vh.insertAdjacentHTML('afterend',`<div class="notice ik-hint">Aqui fica o visual do livro (fontes, tema, capitular, marca d’água). <b>Folha, margens, tamanho da fonte na impressão e sumário</b> ficam em <a href="#" data-act="view" data-v="print">Publicar → Visualizar e PDF</a>. O tema do aplicativo (claro/escuro) fica em <a href="#" data-act="themeQuick">🎨 Tema do app</a>.</div>`);return r}}
+ if(vh&&!$('#view .ik-hint'))vh.insertAdjacentHTML('afterend',`<div class="notice ik-hint">Aqui fica o visual do livro (fontes, tema, capitular, marca d’água). <b>Folha, margens, tamanho da fonte na impressão e sumário</b> ficam em <a href="#" data-act="view" data-v="print">Publicar → PDF e impressão</a>. O tema do aplicativo (claro/escuro) fica em <a href="#" data-act="themeQuick">🎨 Tema do app</a>.</div>`);return r}}
 
 ACT.moreM=async()=>{const p=P(),mm=mobileMain(p),rpg=p.type==='rpg';
  const its=[];
@@ -158,10 +158,11 @@ function cmdList(){
   add('Ir para','Compêndio','Personagens, lugares, wiki e linha do tempo',go('codex'),{i:I('book'),w:'Menu › Mundo',k:'wiki fichas personagens lugares linha do tempo tabela'});
   add('Ir para','Galeria','Imagens do projeto e capa',go('gallery'),{i:I('img'),w:'Menu › Mundo',k:'imagens fotos capa ilustração'});
   add('Ir para','Estilo do livro','Fontes, tema, capitular e marca d’água',go('style'),{i:I('brush'),w:'Menu › Livro pronto',k:'fonte tipografia tema aparência capitular marca dagua'});
+  add('Publicar','Publicar no Inkmind','Colocar o livro em Livros e Descobrir',go('pub'),{i:I('globe'),w:'Publicar › No Inkmind',k:'leitores site comunidade capitulos atualizar despublicar'});
   add('Publicar','Visualizar impressão','Páginas, sumário automático, margens',go('print'),{i:I('eye'),w:'Publicar',k:'pdf sumario indice imprimir a4 a5 margens paginas numeracao cabecalho'});
-  add('Publicar','Gerar PDF','Igual à visualização de impressão',async()=>{await showView('print');setTimeout(()=>{const b=$('#pvPdf');b&&b.click()},300)},{i:'📄',w:'Publicar › Visualizar e PDF'});
-  add('Publicar','Imprimir','Mandar para a impressora',async()=>{await showView('print');setTimeout(()=>{const b=$('#pvPrint');b&&b.click()},300)},{i:'🖨',w:'Publicar › Visualizar e PDF'});
-  add('Publicar','Sumário automático','Ligar/desligar e ver números de página',go('print'),{i:'📑',w:'Publicar › Visualizar e PDF',k:'indice toc'});
+  add('Publicar','Gerar PDF','Igual à visualização de impressão',async()=>{await showView('print');setTimeout(()=>{const b=$('#pvPdf');b&&b.click()},300)},{i:'📄',w:'Publicar › PDF e impressão'});
+  add('Publicar','Imprimir','Mandar para a impressora',async()=>{await showView('print');setTimeout(()=>{const b=$('#pvPrint');b&&b.click()},300)},{i:'🖨',w:'Publicar › PDF e impressão'});
+  add('Publicar','Sumário automático','Ligar/desligar e ver números de página',go('print'),{i:'📑',w:'Publicar › PDF e impressão',k:'indice toc'});
   Object.entries(FMTS).forEach(([k,v])=>add('Publicar','Exportar '+v[0],v[1],async()=>{S.exp.fmt=k;await showView('export')},{i:I('dl'),w:'Publicar › Exportar arquivos'}));
   add('Publicar','Importar documento','Word, Markdown, PDF ou texto → capítulos',go('convert'),{i:I('up'),w:'Publicar › Importar documento',k:'docx word abrir trazer'});
   add('Projeto','Converter imagem','PNG, JPG, WEBP, tamanho e marca d’água',go('imgconv'),{i:I('swap'),w:'Galeria › Converter imagem',k:'redimensionar'});
