@@ -7,7 +7,7 @@ Object.assign(ICONS,{mark:'<path d="M7 4h10v16l-5-4-5 4z"/>',toc:'<path d="M8 6h
  panL:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9.500 5v14"/>',panR:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M14.500 5v14"/>'});
 const RX_BG=[['creme','Clássico'],['perg','Envelhecido'],['escuro','Noturno'],['claro','Moderno'],['tema','Do app']],RX_FT=[['','Do livro'],['Literata','Com serifa'],['Inter','Sem serifa']],RX_W=[[560,'Estreita'],[680,'Média'],[840,'Larga']];
 const rxLoc=()=>{try{return JSON.parse(localStorage.getItem('ink.rd')||'null')}catch{return null}};
-const rxCfg=()=>{const c=Object.assign({bg:'',fs:0,lh:0,w:680,ft:'',toc:1,md:'livro'},(VISITOR()?rxLoc():S.prefs.rd)||{});if(!c.bg)c.bg=c.md==='rolo'?'tema':'creme';return c};
+const rxCfg=()=>{const c=Object.assign({bg:'',fs:0,lh:0,w:680,ft:'',toc:1,md:'livro',ps:0,mg:'',al:'',sp:'',snd:0,vol:50},(VISITOR()?rxLoc():S.prefs.rd)||{});if(!c.bg)c.bg=c.md==='rolo'?'tema':'creme';return c};
 let rxNear=(a,b)=>Math.abs(a-b)<.015;
 const rxSaveT=debounce(()=>savePrefs(),1200);
 function rxSet(x){const c=Object.assign(rxCfg(),x);if(VISITOR()){try{localStorage.setItem('ink.rd',JSON.stringify(c))}catch{}}else{S.prefs.rd=c;rxSaveT()}return c}
@@ -18,7 +18,7 @@ function socP(){return $('.reader')?RD.p:S.BK}
 renderReader=async function(owner,pid,idx){
  const b=busy('Abrindo…');let book=null;try{const s=await S.db.doc(`pubs/${owner}/books/${pid}`).get();book=s.exists?s.data():null}catch{}finally{b.done()}
  if(!book){toast('Esta publicação não está mais disponível.','err');return}
- const x=libGet(owner,pid);Object.assign(RD,{owner,pid,book,idx:idx||0,q:null,words:0,at:x&&x.p&&x.i===(idx||0)?{f:x.p}:null,p:pubFind(owner,pid)||{...book,owner,id:pid}});
+ const x=libGet(owner,pid);Object.assign(RD,{owner,pid,book,idx:idx||0,q:null,words:0,cc:null,at:x&&x.p&&x.i===(idx||0)?{f:x.p}:null,p:pubFind(owner,pid)||{...book,owner,id:pid}});
  const s=book.settings||{};[s.bodyFont,s.headFont].forEach(f=>f&&loadFont(f));const cf=rxCfg(),wide=!isPhone()&&innerWidth>=1100;
  const ib=(a,i,l,x='')=>`<button class="rx-b" data-act="${a}" title="${l}" aria-label="${l}" ${x}>${I(i)}</button>`;
  $('#app').innerHTML=`<div class="reader rx ${cf.toc&&wide?'rx-toc':''}" id="rx"><header class="rx-h">${ib('envBack','back','Voltar')}<div class="rx-t"><b>${esc(book.title)}</b><small id="rxWh"></small></div>
@@ -61,22 +61,23 @@ function rxMarkAdd(f,q){if(VISITOR())return visitorBlock('usar marcadores');cons
 function rxMarkDel(id){const M=S.prefs.mk||{},k=rxKey();M[k]=(M[k]||[]).filter(m=>m.id!==id);if(!M[k].length)delete M[k];savePrefs();rxHead();rxSide()}
 ACT.rxMark=()=>{const m=rxMarkHere();if(m){rxMarkDel(m.id);toast('Marcador tirado')}else rxMarkAdd(rxFrac(),rxSnip())};
 ACT.rxMarkDel=el=>rxMarkDel(el.dataset.id);
-ACT.rxMarkGo=el=>{const m=rxMarks().find(x=>x.id===el.dataset.id),i=(RD.book.toc||[]).findIndex(c=>m&&c.id===m.c);if(!m)return;if(i<0)return toast('Este capítulo saiu do livro.');rxDrawer('');if(i===RD.idx)rxGo(m);else{RD.at=m;showReaderCh(i)}};
+ACT.rxMarkGo=el=>{const m=rxMarks().find(x=>x.id===el.dataset.id),i=(RD.book.toc||[]).findIndex(c=>m&&c.id===m.c);if(!m)return;if(i<0)return toast('Este capítulo saiu do livro.');rxDrawer('');if(IB.on){const go=()=>{if(i===RD.idx)return rxGo(m);RD.at=m;return showReaderCh(i)},d=i-RD.idx||Math.floor(ibColOf(m.f)/IB.n)-IB.s;d?ibTurn(d>0?1:-1,go):go()}else if(i===RD.idx)rxGo(m);else{RD.at=m;showReaderCh(i)}};
 
 /* ---------- sumário, obra e autor ---------- */
 function rxSide(){const s=$('#rxS');if(!s)return;const p=RD.p,b=RD.book,toc=b.toc||[],mk=rxMarks(),st=socOf(p),au=(S.authors||{})[RD.owner]||{},fw=(S.prefs.follow||{})[RD.owner]!=null,mine=RD.owner===S.uid,y=s.scrollTop;
  s.innerHTML=`<div class="rx-w">${coverHTML(p,'cmini')}<div><b>${esc(b.title)}</b><small>${[p.genre,PUB_ST[p.st]].filter(Boolean).map(esc).join(' · ')} ${ageTag(p)}</small>${st.n?`<small class="rx-rt">${I('star')} ${nf1(st.avg)} · ${st.n} ${st.n===1?'avaliação':'avaliações'}</small>`:''}</div></div>
   <div class="rx-au"><button class="lnk" data-act="authorOpen" data-o="${esc(RD.owner)}">${esc(b.author||au.name||'Autor')}</button>${mine||VISITOR()?'':`<button class="btn sm ${fw?'ghost':''}" data-act="follow" data-o="${esc(RD.owner)}" data-n="${esc(b.author||au.name||'Autor')}" aria-pressed="${fw}">${fw?'Seguindo':'Seguir'}</button>`}</div>
   ${mk.length?`<h2>Marcadores</h2><ul class="rx-mk">${mk.map(m=>{const i=toc.findIndex(c=>c.id===m.c);return `<li><button data-act="rxMarkGo" data-id="${m.id}"><small>${i<0?'Capítulo removido':esc((i+1)+'. '+toc[i].title)}</small><span>${esc(m.q||'Início da página')}</span></button><button class="rx-x" data-act="rxMarkDel" data-id="${m.id}" aria-label="Apagar marcador">${I('close')}</button></li>`}).join('')}</ul>`:''}
-  <h2>${b.kind==='rpg'?'Seções':'Capítulos'}</h2><ol class="rx-ol">${toc.map((c,i)=>`${c.part&&(i===0||toc[i-1].part!==c.part)?`<li class="rx-pt">${esc(c.part)}</li>`:''}<li><button data-act="rxCh" data-i="${i}" ${i===RD.idx?'aria-current="true"':''}><span>${i+1}</span>${esc(c.title)}</button></li>`).join('')}</ol>`;s.scrollTop=y}
-const rxDrawer=w=>{const r=$('#rx');if(!r)return;if(isPhone()||innerWidth<1100)r.classList.remove('rx-toc');r.classList.remove('rx-cm');if(w)r.classList.add(w)};
+  ${sumNav()}<h2>${b.kind==='rpg'?'Seções':'Capítulos'}</h2><ol class="rx-ol">${toc.map((c,i)=>`${c.part&&(i===0||toc[i-1].part!==c.part)?`<li class="rx-pt">${esc(c.part)}</li>`:''}<li><button data-act="rxCh" data-i="${i}" ${i===RD.idx?'aria-current="true"':''}><span>${i+1}</span><em>${esc(c.title)}</em>${sumPg(i)}</button></li>`).join('')}</ol>`;s.scrollTop=y}
+const rxOver=()=>IB.on||innerWidth<1100;   // sumário e comentários por cima da leitura
+const rxDrawer=w=>{const r=$('#rx');if(!r)return;if(rxOver())r.classList.remove('rx-toc');r.classList.remove('rx-cm');if(w)r.classList.add(w)};
 ACT.rxClose=()=>{const r=$('#rx');r.classList.remove('rx-toc','rx-cm')};
-ACT.rxToc=()=>{const r=$('#rx'),on=r.classList.toggle('rx-toc');if(innerWidth<1100)r.classList.remove('rx-cm');else rxSet({toc:on?1:0});if(on){const c=$('#rxS [aria-current]');if(c)c.scrollIntoView({block:'nearest'})}};
-ACT.rxCh=el=>{if(innerWidth<1100)rxDrawer('');if(+el.dataset.i!==RD.idx)showReaderCh(+el.dataset.i)};
+ACT.rxToc=()=>{const r=$('#rx'),on=r.classList.toggle('rx-toc');if(rxOver())r.classList.remove('rx-cm');else rxSet({toc:on?1:0});if(on){const c=$('#rxS [aria-current]');if(c)c.scrollIntoView({block:'nearest'})}};
+ACT.rxCh=el=>{if(rxOver())rxDrawer('');const i=+el.dataset.i;if(i!==RD.idx)IB.on?ibTurn(i>RD.idx?1:-1,()=>showReaderCh(i)):showReaderCh(i)};
 
 /* ---------- aparência ---------- */
 function rxLookApply(){const c=rxCfg(),s=(RD.book&&RD.book.settings)||{},r=$('#rx'),p=$('#rdPaper');if(!r)return;r.dataset.bg=c.bg;if(c.ft)loadFont(c.ft);
- p.style.setProperty('--bf',fontStack(c.ft||s.bodyFont||'Literata'));p.style.setProperty('--hf',fontStack(s.headFont||'Fraunces'));p.style.setProperty('--fs',(c.fs||Math.max(17,+s.fontSize||18))+'px');p.style.setProperty('--lh',c.lh||s.lineHeight||1.7);p.style.setProperty('--align',isPhone()?'left':(s.align||'justify'));p.style.setProperty('--pw',c.w+'px')}
+ p.style.setProperty('--bf',fontStack(c.ft||s.bodyFont||'Literata'));p.style.setProperty('--hf',fontStack(s.headFont||'Fraunces'));p.style.setProperty('--fs',(c.fs||Math.max(17,+s.fontSize||18))+'px');p.style.setProperty('--lh',c.lh||s.lineHeight||1.7);p.style.setProperty('--align',c.al||(isPhone()?'left':(s.align||'justify')));p.style.setProperty('--ps',(+c.ps||0)+'em');p.classList.toggle('rx-ps',+c.ps>0);p.style.setProperty('--pw',c.w+'px')}
 function rxLookDraw(){const c=rxCfg(),s=RD.book.settings||{},fs=c.fs||Math.max(17,+s.fontSize||18),lh=+(c.lh||s.lineHeight||1.7),seg=(k,L,v)=>`<div class="rx-sg" role="group">${L.map(([a,l])=>`<button data-act="rxOpt" data-k="${k}" data-v="${a}" class="${String(v)===String(a)?'on':''}" aria-pressed="${String(v)===String(a)}">${l}</button>`).join('')}</div>`;
  $('#rxL').innerHTML=`<div class="rx-bg" role="group" aria-label="Fundo">${RX_BG.map(([k,l])=>`<button data-act="rxOpt" data-k="bg" data-v="${k}" data-bg="${k}" class="${c.bg===k?'on':''}" aria-pressed="${c.bg===k}"><i>Aa</i>${l}</button>`).join('')}</div>
   <div class="rx-st"><span>Tamanho</span><button data-act="rxStep" data-k="fs" data-d="-1" aria-label="Diminuir a letra">A−</button><b>${fs}</b><button data-act="rxStep" data-k="fs" data-d="1" aria-label="Aumentar a letra">A+</button></div>
@@ -86,10 +87,10 @@ ACT.rxLook=()=>{const l=$('#rxL');l.hidden=!l.hidden;$('#rxAa').setAttribute('ar
 const rxKeep=x=>{const f=rxFrac();rxSet(x);rxLookApply();rxLookDraw();if(f>0)rxGo({f});rxHead()};
 ACT.rxOpt=el=>{const {k,v}={...el.dataset};rxKeep({[k]:k==='w'?+v:v})};
 ACT.rxStep=el=>{const c=rxCfg(),s=RD.book.settings||{},d=+el.dataset.d;rxKeep(el.dataset.k==='fs'?{fs:clamp((c.fs||Math.max(17,+s.fontSize||18))+d,14,32)}:{lh:clamp(Math.round((+(c.lh||s.lineHeight||1.7)+d*.1)*10)/10,1.2,2.4)})};
-ACT.rxReset=()=>rxKeep({bg:'',fs:0,lh:0,w:680,ft:'',af:0});
+ACT.rxReset=()=>rxKeep({bg:'',fs:0,lh:0,w:680,ft:'',af:0,ps:0,mg:'',al:'',sp:'',an:''});
 document.addEventListener('mousedown',e=>{const l=$('#rxL');if(l&&!l.hidden&&!l.contains(e.target)&&!e.target.closest('#rxAa')){l.hidden=true;$('#rxAa').setAttribute('aria-expanded',false)}});
 document.addEventListener('keydown',e=>{if(!$('#rx')||$('.ov')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.key==='Escape'){if(!$('#rxL').hidden)ACT.rxLook();else $('#rx').classList.remove('rx-cm')}else if(IB.on&&/^Arrow(Left|Right)$/.test(e.key)){if(!$('.ib-op,.ik-pop'))ibStep(e.key==='ArrowRight'?1:-1)}else if(e.key==='ArrowRight'&&!$('#rdNext').disabled)$('#rdNext').click();else if(e.key==='ArrowLeft'&&!$('#rdPrev').disabled)$('#rdPrev').click()});
+ if(e.key==='Escape'){if(!$('#rxL').hidden)ACT.rxLook();else $('#rx').classList.remove('rx-cm')}else if(IB.on&&/^Arrow(Left|Right)$/.test(e.key)){if(!$('.ib-op,.ik-pop'))(e.shiftKey?ibChap:ibStep)(e.key==='ArrowRight'?1:-1)}else if(e.key==='ArrowRight'&&!$('#rdNext').disabled)$('#rdNext').click();else if(e.key==='ArrowLeft'&&!$('#rdPrev').disabled)$('#rdPrev').click()});
 
 /* ---------- mais opções ---------- */
 ACT.rxMore=el=>{const p=RD.p,mine=RD.owner===S.uid,x=libGet(RD.owner,RD.pid),me=socMe(p);
@@ -110,7 +111,7 @@ function rxCmDraw(){const box=$('#rxC');if(!box)return;const L=rxCmts(),old=$('#
  const f=$('#rxF');if(!f)return;$('#rxX').value=old;if(foc)$('#rxX').focus();f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;const ok=await cmPost(RD.p,$('#rxX').value,{c:rxCh().id,...(RD.q||{})});if(ok){RD.q=null;$('#rxX').value='';rxSocial()}else b.disabled=false}}
 ACT.rxCm=()=>{const r=$('#rx'),on=!r.classList.contains('rx-cm');rxDrawer(on?'rx-cm':'')};
 ACT.rxQx=()=>{RD.q=null;rxCmDraw()};
-ACT.rxQgo=el=>{const m=$(`#rdBody mark.rxq[data-q="${CSS.escape(el.dataset.c)}"]`);if(!m)return toast('O autor mudou este trecho depois do comentário.');if(innerWidth<1100)rxDrawer('');m.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$$(`#rdBody mark.rxq[data-q="${CSS.escape(el.dataset.c)}"]`).forEach(x=>{x.classList.add('hit');setTimeout(()=>x.classList.remove('hit'),1600)})};
+ACT.rxQgo=el=>{const m=$(`#rdBody mark.rxq[data-q="${CSS.escape(el.dataset.c)}"]`);if(!m)return toast('O autor mudou este trecho depois do comentário.');if(rxOver())rxDrawer('');m.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$$(`#rdBody mark.rxq[data-q="${CSS.escape(el.dataset.c)}"]`).forEach(x=>{x.classList.add('hit');setTimeout(()=>x.classList.remove('hit'),1600)})};
 /* o trecho é achado pelo próprio texto: continua certo se o autor mexer em outras partes do capítulo */
 function rxFind(flat,q,n){let i=-1,k=-1;while((i=flat.indexOf(q,i+1))>=0){k++;if(k===n)return i}return flat.indexOf(q)}
 function rxMarkQ(L){const b=$('#rdBody');$$('mark.rxq',b).forEach(m=>m.replaceWith(...m.childNodes));b.normalize();const flat=b.textContent;

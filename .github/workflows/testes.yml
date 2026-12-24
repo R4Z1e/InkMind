@@ -28,3 +28,28 @@ jobs:
           sleep 2
       - name: Rodar os testes
         run: python tests/run.py
+  # o leitor em livro usa CSS 3D e colunas: confere também no Firefox e no motor do Safari
+  leitor-outros-navegadores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npx --yes esbuild@0.24.0 fb/src/entry-mock.js --bundle --format=esm --target=es2020 --outfile=fbmock.js
+      - run: |
+          pip install playwright
+          python -m playwright install --with-deps ${{ matrix.navegador }}
+          nohup python -m http.server 8765 > /tmp/http.log 2>&1 &
+          sleep 2
+      - run: python tests/run.py leitor inkbook folha
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}

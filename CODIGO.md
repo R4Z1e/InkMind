@@ -66,6 +66,7 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `js/54-seriado.js` | Publicação por capítulo, acompanhar histórias, filtros por tag/aviso e Suas publicações |
 | `js/55-publicar.js` | Aba "No Inkmind" em Publicar (publicação para leitores) |
 | `js/56-inkbook.js` | InkBook Experience: livro aberto em páginas, virada, abertura da capa e apresentação da obra |
+| `js/57-leitura.js` | InkBook: arrastar a folha, fechar o livro, páginas e progresso no sumário, modos, ajustes e sons |
 | `js/lib/spell-worker.js` | Leitor dos dicionários (Web Worker), gerado de `tools/spell-worker-src.js` |
 | `dict/` | Dicionários baixáveis (`*.trie.gz`) e suas licenças (`dict/LEIA-ME.md`) |
 | `js/99-inicio.js` | Inicialização (sempre por último) |
