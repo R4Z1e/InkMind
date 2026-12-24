@@ -1,12 +1,13 @@
 /* ============ v44: página de apresentação do site ============
-   Aparece para quem abre o link pela primeira vez, antes da tela de entrar (que continua no inkmind-fb.js).
-   Quem já entrou neste aparelho, abriu convite (?mesa= / ?colab= / ?telao=) ou usa o app instalado vai direto.
+   Vem sempre antes da tela de entrar (que continua no inkmind-fb.js), no site e no app instalado, inclusive depois de sair da conta.
+   Primeira visita: aparece na hora. Aparelho que já entrou: só quando a tela de entrar surge, para não piscar para quem está com a conta aberta.
+   Convite (?mesa= / ?colab= / ?telao=) vai direto. Fechou uma vez, não volta até reabrir o app; a tela de entrar tem o botão "Conhecer o Inkmind".
    Para ver a qualquer momento: ?apresentacao no endereço ou menu da conta → Ver apresentação. */
 const LP_KEY='ink-conhece';
 const lpForce=()=>/[?&]apresentacao\b/.test(location.search);
 const lpKnown=()=>{try{return localStorage[LP_KEY]==='1'||Object.keys(localStorage).some(k=>/^escritas:|^ink\.offj/.test(k))}catch{return true}};
 const lpInvite=()=>/[?&](mesa|colab|telao|importar)=/.test(location.search);
-function lpWanted(){if(window.INK_NOLP||IN_CLAUDE()||!FBAVAIL())return false;if(lpForce())return true;return !lpKnown()&&!lpInvite()&&!isStandalone()}
+function lpWanted(){if(window.INK_NOLP||IN_CLAUDE()||!FBAVAIL())return false;if(lpForce())return true;return !lpKnown()&&!lpInvite()}
 
 /* assinatura do criador: R4Z1 */
 const lpSign=()=>`<div class="r4"><span>Criado por</span><svg viewBox="0 0 186 74" role="img" aria-label="R4Z1"><path d="M14 60 24 13C44 4 58 15 45 28 38 34 28 35 20 35M31 35 50 60"/><path d="M82 12 61 42 95 39M88 24 79 62"/><path d="M104 17 136 13 104 58 139 54"/><path d="M150 25 164 11 155 59"/><path class="fl" d="M6 71C60 63 122 64 180 55"/></svg></div>`;
@@ -42,7 +43,7 @@ function lpHTML(){const logged=!!(window.INK&&INK.user)||IN_CLAUDE();
   <button class="lp-a" data-lp="guest">Não tenho código, quero ver as mesas abertas</button></div></section>
  <footer class="lp-ft inst"><div><img src="img/wm-word.webp" alt="Inkmind"><p>Escreva. Publique. Jogue.<br>Viva suas histórias.</p></div><nav aria-label="Conhecer"><h2>Conhecer</h2>${[['esc','Escrever'],['ler','Ler'],['mun','Criar mundos'],['jog','Jogar RPG'],['com','Comunidade']].map(([k,t])=>`<a href="#" data-lp="${k}">${t}</a>`).join('')}</nav><nav aria-label="Institucional"><h2>Inkmind</h2><a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a><button class="lp-a" data-lp="inst" hidden>Instalar no celular</button></nav>${lpSign()}</footer><dialog class="lp-dlg" id="lpD"><button class="lp-b ghost" data-lp="shut">Fechar</button><img alt=""></dialog>`}
 
-function lpClose(){const l=$('#lp');if(!l)return;document.removeEventListener('keydown',lpEsc);l.remove()}
+function lpClose(){const l=$('#lp');if(!l)return;S._lpDone=1;document.removeEventListener('keydown',lpEsc);l.remove()}
 const lpEsc=e=>{if(e.key==='Escape'&&!$('#lpD[open]')&&(window.INK&&INK.user||IN_CLAUDE()))lpClose()};
 /* a pena fica exatamente onde o nome está na arte, em qualquer tamanho de tela */
 function lpFit(){const b=$('#lpPena'),im=$('.lp-hero picture img');if(!b||!im)return;const mob=matchMedia('(max-width:760px)').matches,iw=mob?730:1672,ih=941,w=im.clientWidth,h=im.clientHeight;if(!w)return;
@@ -72,5 +73,8 @@ addEventListener('beforeinstallprompt',()=>{const b=$('#lp [data-lp=inst]');if(b
 {const _rh=renderHome;renderHome=function(...a){const r=_rh.apply(this,a);try{if(window.INK&&INK.user){localStorage[LP_KEY]='1';if($('#lp')&&!lpForce()&&!S._lpUser){S._lpUser=1;lpClose()}
   if(S._afterGuest){S._afterGuest=0;if(VISITOR())setTimeout(()=>ACT.explore(),200)}}}catch{}return r}}
 if(lpWanted())lpShow();
+/* a tela de entrar apareceu: põe a apresentação na frente e um botão para voltar a ela */
+if(FBAVAIL()&&!window.INK_NOLP&&!IN_CLAUDE()){const chk=()=>{const l=$('#inkLogin');if(!l||l.dataset.lp)return;l.dataset.lp=1;const p=$('p.s',l);if(p)p.insertAdjacentHTML('afterend','<button type="button" class="lp-kn">Conhecer o Inkmind</button>');const b=$('.lp-kn',l);if(b)b.onclick=()=>lpShow();
+  if(!S._lpDone&&!lpInvite()&&!$('.home,.ws,.tbl'))lpShow()};new MutationObserver(chk).observe(document.body,{childList:true,subtree:true});chk()}
 /* a assinatura também fecha a Estante */
 {const _rh2=renderHome;renderHome=function(...a){const r=_rh2.apply(this,a);const h=$('.shelfhome');if(h&&!$('.r4',h))h.insertAdjacentHTML('beforeend',lpSign().replace('class="r4"','class="r4 go app"'));return r}}
