@@ -63,6 +63,7 @@ no Claude (versão artefato) ou no Firebase (versão do site, pelo `inkmind-fb.j
 | `js/51-sincronia.js` | Dois aparelhos (junção em 3 vias, rascunho em conflito) e recuperação de texto não salvo |
 | `js/52-do-livro-a-mesa.js` | Campanha a partir do livro/universo: raças, NPCs, criaturas, magia e mapas para a mesa |
 | `js/53-celular.js` | Teclado, botão +, gestos; o CSS de celular e tablet está no fim de `css/inkmind.css` |
+| `js/54-seriado.js` | Publicação por capítulo, acompanhar histórias, filtros por tag/aviso e Suas publicações |
 | `js/lib/spell-worker.js` | Leitor dos dicionários (Web Worker), gerado de `tools/spell-worker-src.js` |
 | `dict/` | Dicionários baixáveis (`*.trie.gz`) e suas licenças (`dict/LEIA-ME.md`) |
 | `js/99-inicio.js` | Inicialização (sempre por último) |

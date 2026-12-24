@@ -27,7 +27,7 @@ const calmMo=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- o que os outros fizeram: novidades de quem sigo e reações ao que publiquei ---------- */
 function socNews(){const A=[];if(!S.pubs||!S.soc)return A;const fw=S.prefs.follow||{},nm=u=>((S.authors||{})[u]||{}).name||'Alguém';
  for(const p of S.pubs){const o=`data-act="pubOpen" data-o="${esc(p.owner)}" data-id="${esc(p.id)}"`;
-  if(p.owner!==S.uid){if(fw[p.owner]!=null&&!isBlocked(p.owner)&&!S.hidden.has(hidPub(p.owner,p.id)))A.push({id:'p'+pubK(p)+p.updatedAt,t:p.updatedAt,ic:p.kind==='rpg'?'dice':'book',x:`<b>${esc(nm(p.owner)==='Alguém'?p.author||'Autor':nm(p.owner))}</b> ${p.at0&&p.updatedAt-p.at0>36e5?'atualizou':'publicou'}`,s:p.title,a:o,o:1});continue}
+  if(p.owner!==S.uid){const nv=serNews(p,fw[p.owner]!=null);if(nv&&!isBlocked(p.owner)&&!S.hidden.has(hidPub(p.owner,p.id)))A.push({id:'p'+pubK(p)+nv.t,t:nv.t,ic:p.kind==='rpg'?'dice':'book',x:`<b>${esc(nm(p.owner)==='Alguém'?p.author||'Autor':nm(p.owner))}</b> ${nv.x}`,s:p.title+(nv.s?': '+nv.s:''),a:o,o:1});continue}
   for(const c of cmtsOf(p))if(c.u!==S.uid)A.push({id:'c'+c.id,t:c.t,ic:'chat',x:`<b>${esc(nm(c.u))}</b> comentou`,s:p.title+': “'+c.x.slice(0,70)+(c.x.length>70?'…':'')+'”',a:o,o:1});
   for(const r of ((S.soc.R[pubK(p)]||{}).by||[]))if(r.u!==S.uid&&!isBlocked(r.u))A.push({id:'r'+r.u+pubK(p)+r.t,t:r.t,ic:r.s?'star':'like',x:`<b>${esc(nm(r.u))}</b> ${r.s?`deu nota ${r.s}`:'curtiu'}`,s:p.title,a:o,o:1})}
  return A}

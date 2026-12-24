@@ -230,16 +230,17 @@ async function publishProject(){
  const p=P();if(S.backend!=='cloud'||!S.uid){toast('Publicar só funciona '+CLOUD_NEED()+'.','err');return}
  await flushChapter();ensureOutline(p);const b=busy('Publicando…');
  try{
-  const base='pubs/'+S.uid,bp=base+'/books/'+p.id;const order=bookOrder();const toc=[];let lastF=null,words=0;
-  let prev=[];try{const ps=await S.db.doc(bp).get();if(ps.exists)prev=(ps.data().toc||[]).map(t=>t.id)}catch{}
+  const base='pubs/'+S.uid,bp=base+'/books/'+p.id;const order=bookOrder().filter(o=>!pubHeld(p,o.id));if(!order.length)throw new Error('Escolha pelo menos um capítulo para publicar.');const toc=[],now=Date.now(),fresh=[];let lastF=null,words=0,old=null;
+  let prev=[];try{const ps=await S.db.doc(bp).get();if(ps.exists){old=new Map((ps.data().toc||[]).map(t=>[t.id,t]));prev=[...old.keys()]}}catch{}
   for(let i=0;i<order.length;i++){const o=order[i],c=cm(o.id);b.set(`Publicando capítulo ${i+1} de ${order.length}…`);const d=await getChapter(o.id);const html=clean(d.html||'');
-   const fid=o.folder?o.folder.id:null;toc.push({id:o.id,title:c.title||'Sem título',...(chKick(c)!=null?{kick:chKick(c)}:{}),part:fid&&fid!==lastF?o.folder.title:null});lastF=fid;words+=c.words||0;
+   const fid=o.folder?o.folder.id:null,h=pubHash((c.title||'')+'\n'+html),was=old&&old.get(o.id);if(old&&!was)fresh.push(c.title||'Sem título');toc.push({id:o.id,title:c.title||'Sem título',h,...(was?(was.t?{t:was.t}:{}):{t:now}),...(chKick(c)!=null?{kick:chKick(c)}:{}),part:fid&&fid!==lastF?o.folder.title:null});lastF=fid;words+=c.words||0;
+   if(was&&was.h===h)continue;   // capítulo igual ao publicado: não gasta gravação
    try{await S.db.doc(bp+'/ch/'+o.id).set({title:c.title||'',html,n:i+1})}catch(e){if(e&&e.code==='invalid_argument')throw new Error(`O capítulo “${c.title}” é grande demais para publicar (limite ~250 KB). Divida-o em dois.`);throw e}}
   for(const id of prev)if(!toc.some(t=>t.id===id))await S.db.doc(bp+'/ch/'+id).delete().catch(()=>{});
   const s=p.settings;const author=p.author||myName();
   await S.db.doc(bp).set({id:p.id,kind:p.type==='rpg'?'rpg':'book',title:p.title,author,synopsis:p.synopsis||'',cover:p.cover||null,genre:p.genre||'',settings:{bodyFont:s.bodyFont,headFont:s.headFont,fontSize:s.fontSize,lineHeight:s.lineHeight,paraStyle:s.paraStyle,align:s.align,dropcap:s.dropcap},toc,updatedAt:Date.now()});
-  const pb=p.pub||{};const sum={id:p.id,kind:p.type==='rpg'?'rpg':'book',title:p.title,author,genre:p.genre||'',synopsis:(p.synopsis||'').slice(0,400),cover:p.cover||null,chapters:toc.length,words,updatedAt:Date.now(),st:pb.st||'andamento',age:pb.age||'',tags:(pb.tags||[]).slice(0,8),...(p.world?{w:p.world}:{})};
-  const idx=S.db.doc(base),is=await idx.get();{const o=is.exists&&((is.data()||{}).items||{})[p.id];sum.at0=o?(o.at0||o.updatedAt||Date.now()):Date.now()}if(is.exists)await idx.update({items:{[p.id]:sum}});else await idx.set({uid:S.uid,items:{[p.id]:sum}});
+  const pb=p.pub||{};const sum={id:p.id,kind:p.type==='rpg'?'rpg':'book',title:p.title,author,genre:p.genre||'',synopsis:(p.synopsis||'').slice(0,400),cover:p.cover||null,chapters:toc.length,words,updatedAt:Date.now(),st:pb.st||'andamento',age:pb.age||'',tags:(pb.tags||[]).slice(0,8),cw:(pb.cw||[]).slice(0,12),...(p.world?{w:p.world}:{})};
+  const idx=S.db.doc(base),is=await idx.get();{const o=is.exists&&((is.data()||{}).items||{})[p.id];sum.at0=o?(o.at0||o.updatedAt||Date.now()):Date.now();if(fresh.length)sum.lc={t:now,ti:String(fresh[fresh.length-1]).slice(0,100),q:fresh.length};else if(o)sum.lc=o.lc||{t:o.updatedAt||now,ti:'',q:0};else sum.lc={t:sum.at0,ti:'',q:0}}if(is.exists)await idx.update({items:{[p.id]:sum}});else await idx.set({uid:S.uid,items:{[p.id]:sum}});
   await S.db.doc(base).update({about:aboutMe()}).catch(e=>console.warn('autor',e));
   if(p.type==='rpg'){const gr=S.db.doc('games/'+p.id);try{const gs=await gr.get();if(gs.exists)await gr.update({published:true,title:p.title,synopsis:p.synopsis||'',cover:p.cover||null,genre:p.genre||''});else await gr.set({kind:'game',id:p.id,title:p.title,masterId:S.uid,createdAt:Date.now(),template:presetTpl('classico'),chars:[],skills:[],items:[],activeMap:null,mrolls:[],published:true,synopsis:p.synopsis||'',cover:p.cover||null,genre:p.genre||''})}catch(e){toast('O livro foi publicado, mas a mesa de jogo precisa do dono do app para ser aberta ao público.','err')}}
   p.published={at:Date.now()};saveProject();toast(p.type==='rpg'?'Campanha publicada! Ela aparece na busca de RPG.':'Livro publicado! Ele aparece em Livros e Descobrir.');
