@@ -48,6 +48,7 @@ class Ctx:
     await pg.add_init_script(init); await pg.goto(BASE + url, wait_until='domcontentloaded'); return pg
   async def user(self, name, url='index.html', vp=None):
     pg = await self.page(name, url=url, vp=vp); await pg.wait_for_selector('#inkLogin', timeout=20000)
+    await pg.wait_for_function("document.activeElement&&document.activeElement.id==='ilE'", timeout=5000); await pg.wait_for_timeout(60)   # a tela põe o foco no e-mail 50 ms depois de abrir
     await pg.fill('#ilE', name + '@teste.com'); await pg.fill('#ilP', 'segredo1'); await pg.click('#ilUp')
     for _ in range(90):                       # espera entrar; se a conta já existir, usa "Já tenho conta"
       if await pg.locator('.home').count(): return pg
