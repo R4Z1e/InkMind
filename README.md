@@ -2,7 +2,7 @@
 
 Escreva • Publique • Jogue • Viva suas histórias
 
-**Versão atual:** v54 — 24/12/2026 (InkBook Experience: livro aberto, abertura da capa, virada de página e apresentação da obra)
+**Versão atual:** v55 — 24/12/2026 (InkBook completo: folha que curva, arrastar, fechar o livro, sumário com páginas, três modos, ajustes e sons)
 
 App para escrever livros e criar/jogar RPG de mesa: editor com ferramentas do Word, compêndio do mundo, visualização de impressão com sumário automático, exportação (PDF, Word, EPUB, HTML, Markdown, TXT) e mesa de RPG com mapas, fichas e dados.
 
