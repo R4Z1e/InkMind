@@ -16,6 +16,7 @@ function ibSize(W,H){const one=rxCfg().md==='pagina',mf={estreita:.72,larga:1.42
  return{n,pw,ph,mx:Math.round(clamp(pw*(ph1?.068:.105),18,62)*mf),my:Math.round(clamp(ph*.082,38,68))}}
 const ibCol=r=>Math.round((r.left-$('#rdPaper').getBoundingClientRect().left)/IB.z.pw);
 const ibTot=()=>{const m=IB.m;return m?Math.max(1,(m.c1-m.c0)*IB.z.H+m.y1-m.y0):1};
+const ibRaw=()=>IB.m?Math.round(ibLin(IB.s*IB.n)*1e4)/1e4:0;
 const ibLin=c=>clamp(((c-IB.m.c0)*IB.z.H-IB.m.y0)/ibTot(),0,1);
 /* f (0 a 1 no capítulo) ↔ página; a folga cobre o arredondamento de 3 casas com que a posição é guardada */
 const ibColOf=f=>IB.m?clamp(IB.m.c0+Math.floor((f*ibTot()+IB.m.y0+Math.min(IB.z.H*.2,ibTot()*.0006+2))/IB.z.H),0,IB.C-1):0;
@@ -27,7 +28,7 @@ function ibLay(){const d=$('#rdScroll'),b=$('#ib'),p=$('#rdPaper');if(!IB.on||!b
  const R=$('#rdBody').getClientRects(),o=p.getBoundingClientRect();if(R.length){const a=R[0],e=R[R.length-1];IB.m={c0:ibCol(a),y0:a.top-o.top,c1:ibCol(e),y1:e.bottom-o.top}}else IB.m=null;
  ibMeas();
  ibTo(same?IB.s:Math.floor((IB.f>0?ibColOf(IB.f):0)/z.n),1)}
-function ibTo(s,keep){if(!IB.z)return;IB.s=clamp(s,0,IB.N-1);const v=$('#ibV');if(!v)return;v.scrollLeft=IB.s*IB.n*IB.z.pw;if(!keep)IB.f=rxFrac();ibDress();rxScroll()}
+function ibTo(s,keep){if(!IB.z)return;IB.s=clamp(s,0,IB.N-1);const v=$('#ibV');if(!v)return;v.scrollLeft=IB.s*IB.n*IB.z.pw;if(!keep)IB.f=ibRaw();ibDress();rxScroll()}
 /* cabeçalho, número da página, bordas das folhas e setas */
 const ibHead=(c,sd)=>{const nb=ibBase()+c+1;const t=rxCh().title||'',open=c===0||c>=IB.C;return `<div class="ib-hd ${sd}" aria-hidden="true">${open?'':`<span>${esc(sd==='l'?RD.book.title:t)}</span>`}${c<IB.C?`<b>${nb}</b>`:''}</div>`};
 function ibDress(){const b=$('#ib');if(!b)return;const c=IB.s*IB.n,n=(RD.book.toc||[]).length||1,pr=clamp((RD.idx+(IB.m?rxSeen():0))/n,0,1);
@@ -48,9 +49,10 @@ const ibLayT=debounce(()=>{if(IB.on&&$('#ib')&&!IB.lock){if(IB.fin)IB.fin();ibLa
 
 /* ---------- posição: as mesmas funções do leitor, medidas em páginas ---------- */
 {const _f=rxFrac,_g=rxGo,_s=rxSeen,_h=rxHead,_n=rxSnip,_o=rxSocial,_k=rxNear,_y=rxSide;
- rxFrac=function(){return IB.on&&$('#ib')?(IB.m?Math.round(ibLin(IB.s*IB.n)*1e4)/1e4:0):_f()};
+ /* enquanto o ponto guardado estiver na página à vista, ele é a posição: refazer as páginas (fonte que chegou, outra tela) não a empurra */
+ rxFrac=function(){return IB.on&&$('#ib')?(IB.m?(IB.f>0&&Math.floor(ibColOf(IB.f)/IB.n)===IB.s?IB.f:ibRaw()):0):_f()};
  rxSeen=function(){return IB.on&&$('#ib')?(IB.m?ibLin((IB.s+1)*IB.n):0):_s()};
- rxGo=function(at){if(!IB.on||!$('#ib'))return _g(at);IB.f=at.f;ibLay();ibTo(Math.floor(ibColOf(at.f)/IB.n))};
+ rxGo=function(at){if(!IB.on||!$('#ib'))return _g(at);IB.f=at.f;ibLay();ibTo(Math.floor(ibColOf(at.f)/IB.n),1)};
  rxNear=function(a,b){return IB.on&&IB.m?Math.floor(ibColOf(a)/IB.n)===IB.s:_k(a,b)};
  rxSnip=function(){if(!IB.on||!IB.m)return _n();const c=IB.s*IB.n,e=[...$('#rdBody').children].find(x=>{const R=x.getClientRects();return R.length&&ibCol(R[0])>=c&&x.textContent.trim()});return e?e.textContent.trim().slice(0,90):''};
  rxHead=function(){_h();ibBar()};
