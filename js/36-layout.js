@@ -36,7 +36,7 @@ const lyVinSrc=(k,col)=>{const v=LY_VIN[k]||LY_VIN.filete;return 'data:image/svg
 const lyOf=(p=P())=>{const L=p&&p.settings&&p.settings.layout;return L&&L.on&&L.pages?L:null};
 const r1=v=>Math.round(v*10)/10;
 const lyE=(t,x,y,w,h,o)=>({id:uid(),t,x:r1(x),y:r1(y),w:r1(w),h:r1(h),...(o||{})});
-const lyFlip=(els,W)=>els.map(e=>({...e,x:r1(W-e.x-e.w),...(e.rot?{rot:-e.rot}:{}),...(e.t!=='body'&&(e.al==='left'||e.al==='right')&&Math.abs(e.x-(W-e.x-e.w))>W*.12?{al:e.al==='left'?'right':'left'}:{}),...(e.fx?{fx:0}:e.t==='vin'&&e.v==='canto'?{fx:1}:{})}));
+const lyFlip=(els,W)=>els.map(e=>({...e,x:r1(W-e.x-e.w),...(e.rot?{rot:-e.rot}:{}),...(e.t!=='body'&&(e.al==='left'||e.al==='right')&&Math.abs(e.x-(W-e.x-e.w))>W*.12?{al:e.al==='left'?'right':'left'}:{}),...(e.fx?{fx:0}:e.t==='vin'&&lyCorner(e.v)?{fx:1}:{})}));
 /* na abertura, o que está dentro da coluna do texto acompanha a coluna em vez de trocar de lado */
 function lyFlipOpen(els,W){const b=lyBox(els),f=lyFlip(els,W);if(!b)return f;const d=(W-b.r)-b.x;return f.map((e,i)=>{const o=els[i];return o.t!=='body'&&o.t!=='number'&&o.x>=b.x-1&&o.x+o.w<=b.r+1?{...o,x:r1(o.x+d)}:e})}
 /* caixa de texto que também ocupa o espaço da ilustração (sumário, páginas sem imagem) */
@@ -64,7 +64,7 @@ function lyTxt(e,x){switch(e.t){
 const LYNAT={};
 async function lyReady(L){const ims=new Set(),p=P(),S0=L._s||{...p.settings,...(L.st||{})},fs=new Set([S0.bodyFont,S0.headFont]);lyLists(L).forEach(a=>a.forEach(e=>{if(e.t==='image'&&e.src)ims.add(e.src);if(e.t==='cover'&&p.cover)ims.add(p.cover);if(e.font&&e.font!=='head'&&e.font!=='body')fs.add(e.font)}));
  fs.forEach(loadFont);await Promise.all([...ims].filter(s=>!LYNAT[s]).map(s=>Promise.race([loadImg(s).then(i=>{LYNAT[s]={w:i.naturalWidth||1,h:i.naturalHeight||1}}).catch(()=>{}),new Promise(r=>setTimeout(r,8000))])));
- try{await Promise.race([Promise.all([...fs].map(f=>document.fonts.load(`16px "${f}"`))),new Promise(r=>setTimeout(r,1200))])}catch{}}
+ try{await Promise.race([Promise.all([...[...fs].map(f=>document.fonts.load(`16px "${f}"`)),document.fonts.load('16px "Ink Ornamentos"',[L.scene,L.end,...lyLists(L).flat().filter(e=>e.t==='orn').map(e=>e.txt||'❦')].join('')||'❦')]),new Promise(r=>setTimeout(r,1200))])}catch{}}
 function lyPos(d,e){const K=MMPX;d.style.position='absolute';d.style.left=e.x*K+'px';d.style.top=e.y*K+'px';d.style.width=e.w*K+'px';d.style.height=e.h*K+'px'}
 function lyImgIn(d,e,src,nat){const K=MMPX,W=e.w*K,H=e.h*K,i=document.createElement('img');i.alt='';let w=W,h=H;if(nat){const k=(e.fit==='contain'?Math.min:Math.max)(W/nat.w,H/nat.h)*(e.zm||1);w=nat.w*k;h=nat.h*k}
  i.style.cssText=`position:absolute;max-width:none;margin:0;width:${w}px;height:${h}px;left:${(W-w)*((e.px??50)/100)}px;top:${(H-h)*((e.py??50)/100)}px`;i.src=src;d.appendChild(i)}
@@ -79,7 +79,7 @@ function lyFill(d,e,x,L){const s=L._s||P().settings,K=MMPX,PX=96/72;lyPos(d,e);d
  let t=lyTxt(e,x);if(!t&&x.sample&&e.t!=='number')t={part:'Nome da parte',syn:'A sinopse do livro aparece aqui.',author:'Nome do autor',kicker:'',text:'Texto livre'}[e.t]||'';
  if(!t){if(!bg&&!e.bw)st.display='none';return}
  const fs=(e.fs||11)*PX,pad=(e.pad||0)*K;st.display='flex';st.flexDirection='column';st.justifyContent={top:'flex-start',bottom:'flex-end'}[e.va]||(e.va==='middle'||!e.va?'center':'flex-start');st.padding=pad+'px';
- const n=document.createElement('div');n.className='ly-t';n.style.cssText=`font-family:${lyFont(e.font,s).replace(/"/g,"'")};font-size:${fs}px;line-height:${e.lh||1.2};color:${lyCol(e.c,L)};text-align:${e.al||'center'};font-weight:${e.b?700:400};font-style:${e.i?'italic':'normal'};letter-spacing:${(e.ls||0)/100}em;text-transform:${e.up?'uppercase':'none'};white-space:pre-wrap;overflow-wrap:break-word;width:100%;margin:0`;n.textContent=t;d.appendChild(n);
+ const n=document.createElement('div');n.className='ly-t';n.style.cssText=`font-family:${e.t==='orn'?LY_ORF:''}${lyFont(e.font,s).replace(/"/g,"'")};font-size:${fs}px;line-height:${e.lh||1.2};color:${lyCol(e.c,L)};text-align:${e.al||'center'};font-weight:${e.b?700:400};font-style:${e.i?'italic':'normal'};letter-spacing:${(e.ls||0)/100}em;text-transform:${e.up?'uppercase':'none'};white-space:pre-wrap;overflow-wrap:break-word;width:100%;margin:0`;n.textContent=t;d.appendChild(n);
  if(e.fit!==false&&d.isConnected){const mh=e.h*K-pad*2-2*(e.bw||0)*PX,mw=e.w*K-pad*2-2*(e.bw||0)*PX;let k=fs,g=0;while(g++<26&&k>5&&(n.offsetHeight>mh+1||n.scrollWidth>mw+2)){k*=.94;n.style.fontSize=k+'px'}}}
 function lyHold(d,l){d.style.background='repeating-linear-gradient(45deg,#e9e4ee,#e9e4ee 10px,#ddd6e6 10px,#ddd6e6 20px)';const n=document.createElement('div');n.style.cssText='position:absolute;left:0;right:0;top:50%;margin-top:-8px;text-align:center;font:12px/16px Inter,sans-serif;color:#6a5f7c';n.textContent='🌄 '+l;d.appendChild(n)}
 /* ---------- elementos de uma folha ---------- */
@@ -95,10 +95,10 @@ function lyCSS1({s,c,L,px,k}){const w=`:where(.k${k})`,lh=+s.lineHeight||1.5,n=L
  return `
 ${R}{color:${ink};background:transparent}.pg{-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg .pgfn${w}{color:${ink}}
 ${R} .dc{color:${acc};font-size:${df.toFixed(3)}em;line-height:${(n*lh/df*.985).toFixed(3)};padding:0 .07em 0 0}
-${R} hr{overflow:visible}${R} hr::before{content:'${sc}';color:${acc};letter-spacing:${/^\*/.test(sc)?'.4em':'.1em'}}
+${R} hr{overflow:visible}${R} hr::before{content:'${sc}';font-family:'Ink Ornamentos',${lyFont('body',s)};color:${acc};letter-spacing:${/^\*/.test(sc)?'.4em':'.1em'}}
 ${R} h2,${R} h3,${R} h4{text-align:${L.hal||'left'}}${R} .kicker{color:${lyCol('soft',L)}}${R} .chead h1{text-align:center}
 ${R} .boxed{border-left-color:${acc}}${L.bg&&L.bg!=='#ffffff'?`${R} .boxed,${R} .statblock{background:${lyMix(L.bg,L.ink||'#1b1b1b',.08)};border-color:${acc}}${R} .statblock h4,${R} .statblock th{color:${acc}}`:''}
-${R} .ly-end{text-align:center!important;text-indent:0!important;color:${acc};margin:1em 0 0}${R} .ly-x{margin:0;padding:0}
+${R} .ly-end{font-family:'Ink Ornamentos',${lyFont('body',s)};text-align:center!important;text-indent:0!important;color:${acc};margin:1em 0 0}${R} .ly-x{margin:0;padding:0}
 .pg .ly-rule${w}{position:absolute;width:0;border-left:.75px solid ${lyCol('soft',L)}}.pg .ly-e,.pg .ly-e *{box-sizing:border-box}
 `+(s.align==='justify'?`.pgc${w} .split-a{text-align-last:justify}`:'')}
 /* recorte: o texto contorna os elementos marcados com "o texto contorna" */

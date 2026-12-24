@@ -72,16 +72,16 @@ function lyPan(){const d=$('#lyPan');if(!d)return;const L=lyL(),s=lySG(),c=prCfg
   <label class="f">Cor do texto</label><input type="color" data-lc="ink" value="${L.ink||'#1b1b1b'}" aria-label="Cor do texto">
   ${lyTg('dropcap','Letra capitular',s.dropcap)}${s.dropcap?lySl('dcl','Altura da capitular',L.dcl||3,2,6,1,' linhas'):''}
   <label class="f">Subtítulos dentro do capítulo</label>${lySeg('hal',L.hal||'left',[['left','Esquerda'],['center','Centro'],['right','Direita']])}
-  <label class="f">Quebra de cena</label><input data-lt2="scene" value="${esc(L.scene??'* * *')}" maxlength="24"><div class="lye-orn" data-orn="scene">${LY_ORN.slice(0,20).map(o=>`<button>${o}</button>`).join('')}</div>
-  <label class="f">Enfeite no fim do capítulo</label><input data-lt2="end" value="${esc(L.end||'')}" maxlength="24" placeholder="Nenhum"><div class="lye-orn" data-orn="end"><button data-v="">∅</button>${LY_ORN.slice(0,19).map(o=>`<button>${o}</button>`).join('')}</div>`}
+  <label class="f">Quebra de cena</label><input data-lt2="scene" value="${esc(L.scene??'* * *')}" maxlength="24">${lyOrnPick('scene',L.scene??'* * *')}
+  <label class="f">Enfeite no fim do capítulo</label><input data-lt2="end" value="${esc(L.end||'')}" maxlength="24" placeholder="Nenhum">${lyOrnPick('end',L.end||'')}`}
 /* ---------- ajustes do elemento ---------- */
 function lyPropsHTML(){const e=lySelE(),a=lyArr();if(!a)return'<h4>Folha espelhada</h4><p class="small muted">A folha da esquerda repete a da direita, ao contrário.</p><button class="btn primary" data-ly="own">Montar diferente</button>';
  if(!e)return`<h4>Ajustes</h4><p class="small muted">Toque em um elemento da folha para mudar fonte, cor, tamanho e posição.</p>${LYE.pg==='text'&&lyL().own||LYE.pg==='textL'?`<button class="btn" data-ly="copyside">Copiar da folha ${LYE.pg==='text'?'esquerda':'direita'} (espelhado)</button>`:''}<p class="small muted" style="margin-top:14px">Setas movem 0,5 mm (com Shift, 5 mm). Ctrl+D duplica, Delete apaga, Ctrl+C e Ctrl+V copiam entre folhas.</p>`;
  const n=(k,l,v)=>`<label>${l}<input type="number" step="0.1" data-g="${k}" value="${(v/10).toFixed(2).replace(/0$/,'')}"></label>`,tx=LY_TEXTY.has(e.t);
  let h=`<h4>${LY_T[e.t][1]} ${LY_T[e.t][0]}</h4><div class="lye-act"><button class="btn sm" data-ly="dup" title="Duplicar">⧉ Duplicar</button><button class="btn sm" data-ly="lock" title="Trava a posição">${e.lock?'🔒 Travado':'🔓 Travar'}</button><button class="btn sm danger" data-ly="del">Apagar</button></div>`;
  if(e.t==='text')h+=`<label class="f">Texto</label><textarea data-p="txt" rows="3">${esc(e.txt||'')}</textarea><div class="lye-var">${[['livro','Título'],['autor','Autor'],['capitulo','Capítulo'],['parte','Parte'],['pagina','Página'],['total','Total'],['ano','Ano']].map(([k,l])=>`<button data-var="{${k}}">+ ${l}</button>`).join('')}</div>`;
- if(e.t==='orn')h+=`<div class="lye-orn" data-orn="el">${LY_ORN.map(o=>`<button class="${o===e.txt?'on':''}">${o}</button>`).join('')}</div>`;
- if(e.t==='vin')h+=`<div class="lye-vins">${Object.entries(LY_VIN).map(([k,v])=>`<button data-vin="${k}" class="${e.v===k?'on':''}" title="${v[0]}" aria-label="${v[0]}"><img alt="" src="${lyVinSrc(k,'#8a7bb0')}"></button>`).join('')}</div><div class="lye-act"><button class="btn sm ${e.fx?'on':''}" data-ly="fx">⇋ Virar</button><button class="btn sm ${e.fy?'on':''}" data-ly="fy">⥮ Virar</button></div>`;
+ if(e.t==='orn')h+=lyOrnPick('el',e.txt||'❦');
+ if(e.t==='vin')h+=lyVinPick(e.v)+`<div class="lye-act"><button class="btn sm ${e.fx?'on':''}" data-ly="fx">⇋ Virar</button><button class="btn sm ${e.fy?'on':''}" data-ly="fy">⥮ Virar</button></div>`;
  if(e.t==='image')h+=`<div class="lye-act"><button class="btn sm" data-ly="imgup">⬆ ${e.src?'Trocar':'Enviar'} imagem</button>${P().gallery.length?'<button class="btn sm" data-ly="imggal">🖼 Galeria</button>':''}</div>`;
  if(e.t==='pic')h+='<p class="small muted">Recebe, na ordem, as imagens que você colocou no capítulo. A primeira imagem do capítulo aparece na abertura, se a abertura também tiver este espaço.</p>'+(LYE.pg==='open'?'':lyTg('E:grow','Sem imagem, o texto usa este espaço',e.grow));
  if(e.t==='cover'&&!P().cover)h+='<p class="small muted">Este livro ainda não tem capa. Escolha uma na Galeria.</p>';
@@ -99,7 +99,7 @@ function lyPropsHTML(){const e=lySelE(),a=lyArr();if(!a)return'<h4>Folha espelha
  if(tx)h+=lySl('E:pad','Margem interna',e.pad||0,0,20,.5,' mm');
  if(e.t!=='body')h+=lySl('E:op','Opacidade',Math.round((e.op??1)*100),5,100,5,'%')+lySl('E:rot','Girar',e.rot||0,-180,180,1,'°')+(['open','text','textL'].includes(LYE.pg)?lyTg('E:wrap','O texto contorna este elemento',e.wrap):'');
  h+=`<label class="f">Posição e tamanho (cm)</label><div class="lye-geo">${n('x','Esquerda',e.x)}${n('y','Topo',e.y)}${n('w','Largura',e.w)}${n('h','Altura',e.h)}</div><div class="lye-act">${[['al-l','⇤','Encostar à esquerda do texto'],['al-c','↔','Centralizar na folha'],['al-r','⇥','Encostar à direita do texto'],['al-w','⟷','Largura do texto'],['al-m','⇕','Centralizar na altura'],['al-f','⛶','Folha inteira']].map(([k,l,t])=>`<button class="btn sm" data-ly="${k}" title="${t}" aria-label="${t}">${l}</button>`).join('')}</div>`;return h}
-function lyProps(){if(!$('#lye'))return;const h=lyPropsHTML(),r=$('#lyR'),m=$('#lyPm');if(m&&isPhone()){m.innerHTML=h;if(r)r.innerHTML=''}else{if(r)r.innerHTML=h;if(m)m.innerHTML=''}}
+function lyProps(){if(!$('#lye'))return;const sy=['#lyVl','.lye-ors[data-orn=el]'].map(q=>[q,($(q)||{}).scrollTop||0]),h=lyPropsHTML(),r=$('#lyR'),m=$('#lyPm');if(m&&isPhone()){m.innerHTML=h;if(r)r.innerHTML=''}else{if(r)r.innerHTML=h;if(m)m.innerHTML=''}sy.forEach(([q,y])=>{const x=$(q);if(x&&y)x.scrollTop=y})}
 function lyGeo(){const e=lySelE();if(!e)return;$$('#lye [data-g]').forEach(i=>{if(i!==document.activeElement)i.value=(e[i.dataset.g]/10).toFixed(2).replace(/0$/,'')})}
 /* ---------- folha no centro ---------- */
 function lyFitZ(){const sc=$('#lySc'),L=lyL();if(!sc)return 1;const w=sc.clientWidth-36,h=sc.clientHeight-36;return clamp(Math.min(w/(L.W*MMPX),h/(L.H*MMPX)),.15,2.5)}
@@ -197,7 +197,7 @@ async function lyClick(ev){const q=s=>ev.target.closest(s);let b;
  if(b=q('[data-pick]')){lySel(b.dataset.pick);if(!isPhone())lyPan();return}
  if(b=q('[data-up],[data-dn]')){const a=lyArr(),up=!!b.dataset.up,i=a.findIndex(e=>e.id===(b.dataset.up||b.dataset.dn)),j=i+(up?1:-1);if(a[j]){[a[i],a[j]]=[a[j],a[i]];lyCommit();lyPan()}return}
  if(b=q('[data-bg]')){const L=lyL(),v=b.dataset.bg,dk=v==='#0b0c14';L.bg=v;if(dk&&lyDark(L.ink))L.ink='#e8e9f0';if(!dk&&!lyDark(L.ink))L.ink='#1b1b1b';lyCommit();lyPan();return}
- if(b=q('[data-orn] button')){const k=b.parentElement.dataset.orn,v=b.dataset.v??b.textContent;if(k==='el'){lySelE().txt=v;lyCommit({props:1})}else{lyL()[k]=v;lyCommit();lyPan()}return}
+ if(b=q('[data-orn] button')){const k=b.closest('[data-orn]').dataset.orn,v=b.dataset.v??b.textContent;if(k==='el'){lySelE().txt=v;lyCommit({props:1})}else{lyL()[k]=v;lyCommit();lyPan()}return}
  if(b=q('[data-vin]')){lySelE().v=b.dataset.vin;lyCommit({props:1});return}
  if(b=q('[data-var]')){const t=$('#lye [data-p=txt]'),e=lySelE();const i=t.selectionStart??t.value.length;t.value=t.value.slice(0,i)+b.dataset.var+t.value.slice(t.selectionEnd??i);e.txt=t.value;t.focus();lyCommit();return}
  if(b=q('[data-b]')){const e=lySelE();e[b.dataset.b]=e[b.dataset.b]?0:1;lyCommit({props:1});return}

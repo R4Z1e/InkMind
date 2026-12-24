@@ -103,6 +103,7 @@ const FONTS=[
  ['Dancing Script','Manuscrita','Dancing+Script:wght@400;700'],
  ['Amatic SC','Manuscrita','Amatic+SC:wght@400;700'],
  ['Inter','Sem serifa','Inter:wght@400;700'],
+ ['Atkinson Hyperlegible','Sem serifa','Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400'],
  ['Nunito','Sem serifa','Nunito:ital,wght@0,400;0,700;1,400']
 ];
 const THEMES={inkmind:['Inkmind','#0d0912','#191222','#8044e6'],'inkmind-claro':['Inkmind claro','#f3eee6','#fffdf9','#7b3fe4'],pergaminho:['Pergaminho','#ebe1cc','#fcf8ef','#8b3a2b'],noite:['Noite','#121419','#1d212b','#c9a45c'],claro:['Claro','#f2f2ef','#ffffff','#3651c9'],grimorio:['Grimório','#0d1714','#12201a','#d4a84a']};
@@ -262,7 +263,9 @@ async function saveFile(name,data){
 }
 
 /* ============ fontes ============ */
-const loadedFonts=new Set();
+/* v58: estas vêm no próprio app (css/fontes.css), sem depender do Google Fonts */
+const FONTS_APP=['Literata','EB Garamond','Lora','Merriweather','Source Serif 4','Libre Baskerville','Crimson Pro','Alegreya','Spectral','Nunito','Atkinson Hyperlegible','Courier Prime'];
+const loadedFonts=new Set(FONTS_APP);
 function loadFont(name){
  if(!name||loadedFonts.has(name))return;
  const f=FONTS.find(x=>x[0]===name);

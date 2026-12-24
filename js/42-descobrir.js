@@ -44,7 +44,12 @@ const SORTS=[['new','Mais recentes'],['upd','Capítulo novo'],['pop','Mais popul
 const pub0=p=>p.at0||p.updatedAt||0;
 const exF=()=>S.exF=S.exF||F0();
 const exOn=()=>FDEF.filter(([k])=>exF()[k]).length+exF().inc.length+exF().exc.length;
-function pubMatch(p,q,f){if(f.g&&p.genre!==f.g)return false;if(f.st&&p.st!==f.st)return false;
+/* v58: categorias = gênero + tags das obras publicadas. A lista sai do que está publicado: quando alguém publica com uma categoria nova, ela entra sozinha. */
+const catClean=t=>String(t||'').trim().replace(/^#+/,'').replace(/[\s.,;:!?…]+$/,'').trim(),catKey=t=>{const k=norm(catClean(t)).replace(/[-_\s]+/g,' ');return k==='ficcao historica'?'historico':k==='sci fi'||k==='ficcao cientifica'?'ficcao cientifica':k};
+const pubCats=p=>new Set([p.genre,...(Array.isArray(p.tags)?p.tags:[])].map(catKey).filter(Boolean));
+function catList(all,base){const b=new Map(base.map(g=>[catKey(g),{g,n:0,base:1}])),m=new Map(b);for(const p of all)for(const t of [p.genre,...(Array.isArray(p.tags)?p.tags:[])]){const k=catKey(t);if(!k)continue;if(!m.has(k)){const c=catClean(t);m.set(k,{g:c.charAt(0).toUpperCase()+c.slice(1),n:0})}}
+ for(const p of all)for(const k of pubCats(p))m.get(k).n++;const L=[...m.values()];return{base:L.filter(x=>x.base),more:L.filter(x=>!x.base).sort((a,b)=>(catKey(a.g)==='outro')-(catKey(b.g)==='outro')||b.n-a.n||a.g.localeCompare(b.g,'pt'))}}
+function pubMatch(p,q,f){if(f.g&&!pubCats(p).has(catKey(f.g)))return false;if(f.st&&p.st!==f.st)return false;
  if(f.ch){const [a,b]=f.ch.split('-').map(Number),n=p.chapters||0;if(n<a||n>b)return false}
  if(f.age){const o=AGES.map(a=>a[0]);if(!p.age||o.indexOf(p.age)>o.indexOf(f.age))return false}
  if(f.size){const [a,b]=f.size.split('-').map(Number),n=p.words||0;if(n<a||n>b)return false}
@@ -65,12 +70,13 @@ function exBind(){$('#exq').oninput=debounce(()=>{S.exQ=$('#exq').value;S.exN=0;
  $$('#exK button').forEach(b=>b.onclick=()=>{S.exK=S.exD=b.dataset.k;S.exN=0;$$('#exK button').forEach(x=>x.classList.toggle('on',x===b));drawExplore()})}
 ACT.exFil=el=>{S.exFO=!S.exFO;$('#exFil').hidden=!S.exFO;el.setAttribute('aria-expanded',S.exFO)};
 ACT.exClr=()=>{S.exF=F0();S.exQ='';S.exN=0;if($('#exq'))$('#exq').value='';$$('#exFil select').forEach(s=>s.value='');tagDraw();drawExplore()};
-ACT.exGen=el=>{exF().g=exF().g===el.dataset.g?'':el.dataset.g;S.exN=0;drawExplore()};
+ACT.exGen=el=>{exF().g=el.dataset.g&&catKey(exF().g)===catKey(el.dataset.g)?'':el.dataset.g;S.exN=0;drawExplore()};
+ACT.exAll=()=>{S.exAll=1;drawExplore()};
 ACT.exMoreB=()=>{S.exN=(S.exN||24)+24;drawExplore()};
 const crow=(id,t,p,L,min=2)=>L.length>=min?envSec(id,secH(t,p),`<div class="crow">${L.map(pubCard).join('')}</div>`):'';
 function exDraw(){const box=$('#exList');if(!box||!S.pubs)return;const q=norm(S.exQ).trim(),f=exF(),bk=S.env==='books',all=visPubs().filter(p=>S.exK==='all'||p.kind===S.exK),nf=exOn();
- const gs=[...GEN_MAIN,...[...new Set(all.map(p=>p.genre).filter(g=>g&&!GEN_MAIN.includes(g)))].sort((a,b)=>a.localeCompare(b,'pt'))];
- $('#exG').innerHTML=`<button class="chip ${f.g?'':'on'}" data-act="exGen" data-g="">Todos</button>`+gs.map(g=>{const n=all.filter(p=>p.genre===g).length;return `<button class="chip ${f.g===g?'on':''} ${n?'':'zero'}" data-act="exGen" data-g="${esc(g)}">${esc(g)}${n?` <span>${n}</span>`:''}</button>`}).join('');
+ const cl=catList(all,GEN_MAIN),on=catKey(f.g),mr=S.exAll?cl.more:cl.more.filter((x,i)=>i<12||catKey(x.g)===on),gs=[...cl.base,...mr];
+ $('#exG').innerHTML=`<button class="chip ${f.g?'':'on'}" data-act="exGen" data-g="">Todos</button>`+gs.map(({g,n})=>{return `<button class="chip ${on===catKey(g)?'on':''} ${n?'':'zero'}" data-act="exGen" data-g="${esc(g)}">${esc(g)}${n?` <span>${n}</span>`:''}</button>`}).join('')+(cl.more.length>mr.length?`<button class="chip" data-act="exAll">Mais ${cl.more.length-mr.length}</button>`:'');
  $('#exFn').textContent=nf?'('+nf+')':'';
  const L=pubSort(all.filter(p=>pubMatch(p,q,f)),S.exS),browse=!q&&!nf&&!f.g,N=S.exN||24;
  const top=$('#exTop'),end=$('#exEnd');top.innerHTML='';end.innerHTML='';if(!bk)exBanner(all);
@@ -144,8 +150,8 @@ ACT.cmMenu=el=>{const p=socP(),{u,c:id}={...el.dataset},c=cmtsOf(p).find(x=>x.id
  ikMenu(el,its,{title:'Comentário'})};
 
 /* ---------- dados da publicação: situação, classificação e tags ---------- */
-const pubTags=s=>[...new Set(String(s||'').split(/[,;\n]+/).map(t=>t.trim().replace(/^#/,'').slice(0,24)).filter(Boolean))].slice(0,8);
-const pubFields=p=>{const m=p.pub||{};return `<div class="row pf"><div class="grow"><label class="f">Situação</label><select data-pf="st">${Object.entries(PUB_ST).map(([k,l])=>`<option value="${k}" ${(m.st||'andamento')===k?'selected':''}>${l}</option>`).join('')}</select></div><div class="grow"><label class="f">Classificação</label><select data-pf="age"><option value="">Escolha…</option>${AGES.map(([k,l])=>`<option value="${k}" ${m.age===k?'selected':''}>${l}</option>`).join('')}</select></div></div><label class="f">Tags, separadas por vírgula</label><input data-pf="tags" maxlength="200" placeholder="Ex.: magia, dragões, vingança" value="${esc((m.tags||[]).join(', '))}"><details class="cwd" ${(m.cw||[]).length?'open':''}><summary>Avisos de conteúdo</summary><div class="cwl">${CWARN.map(w=>`<label><input type="checkbox" data-cw="${esc(w)}" ${(m.cw||[]).includes(w)?'checked':''}> ${esc(w)}</label>`).join('')}</div></details>`};
+const pubTags=s=>[...new Set(String(s||'').split(/[,;\n]+/).map(t=>catClean(t).slice(0,24)).filter(Boolean))].slice(0,8);
+const pubFields=p=>{const m=p.pub||{};return `<div class="row pf"><div class="grow"><label class="f">Situação</label><select data-pf="st">${Object.entries(PUB_ST).map(([k,l])=>`<option value="${k}" ${(m.st||'andamento')===k?'selected':''}>${l}</option>`).join('')}</select></div><div class="grow"><label class="f">Classificação</label><select data-pf="age"><option value="">Escolha…</option>${AGES.map(([k,l])=>`<option value="${k}" ${m.age===k?'selected':''}>${l}</option>`).join('')}</select></div></div><label class="f">Tags, separadas por vírgula</label><input data-pf="tags" maxlength="200" placeholder="Ex.: magia, dragões, vingança" value="${esc((m.tags||[]).join(', '))}"><p class="small muted" style="margin:5px 0 0">Ao publicar, cada tag vira uma categoria em Livros e Descobrir.</p><details class="cwd" ${(m.cw||[]).length?'open':''}><summary>Avisos de conteúdo</summary><div class="cwl">${CWARN.map(w=>`<label><input type="checkbox" data-cw="${esc(w)}" ${(m.cw||[]).includes(w)?'checked':''}> ${esc(w)}</label>`).join('')}</div></details>`};
 function pubBind(root,p){$$('[data-pf]',root).forEach(i=>i.onchange=()=>{p.pub={st:'andamento',...(p.pub||{}),[i.dataset.pf]:i.dataset.pf==='tags'?pubTags(i.value):i.value};saveProject()});$$('[data-cw]',root).forEach(i=>i.onchange=()=>{p.pub={st:'andamento',...(p.pub||{}),cw:$$('[data-cw]:checked',root).map(x=>x.dataset.cw)};saveProject()})}
 {const _re=RENDER.export;RENDER.export=function(...a){const r=_re.apply(this,a);const c=$('.pubcard');if(c&&S.backend==='cloud'&&!c.querySelector('[data-pf]')){const b=c.querySelector('.row.wrap');if(b){b.insertAdjacentHTML('beforebegin','<div class="pfs">'+pubFields(P())+'</div>');pubBind(c,P())}}return r}}
 {const _pd=ACT.pubDo;ACT.pubDo=async function(...a){const p=P();if(S.backend==='cloud'&&!(p.pub&&p.pub.age)){const v=await modal({title:'Antes de publicar',body:`<p style="margin-top:0">A classificação indicativa ajuda cada leitor a escolher. Você pode mudar depois.</p>${pubFields(p)}`,onMount:ov=>pubBind(ov,p),actions:[{label:'Cancelar'},{label:'Publicar',cls:'primary',onClick:ov=>{if(!$('[data-pf=age]',ov).value){toast('Escolha a classificação.');return false}$$('[data-pf]',ov).forEach(i=>i.onchange());return 'ok'}}]});if(v!=='ok')return}return _pd.apply(this,a)}}

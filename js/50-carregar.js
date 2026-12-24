@@ -2,7 +2,7 @@
    O app abre só com o que a área literária precisa. As ferramentas da mesa (mapas, combate, retratos, dados, tutorial…) chegam
    quando alguém abre uma mesa, cria uma campanha ou entra em Aprender; as de diagramação, quando um projeto é aberto.
    A ordem dos arquivos continua a mesma de antes. O sw.js guarda todos em segundo plano, para funcionar sem internet. */
-const LAZY={rpg:['06-aparencia','07-mestre','08-tela-de-jogo','09-combate','10-aprender','11-mecanicas','19-mapa-secreto','20-painel-mover','28-zoom','29-telao','33-lojas','34-cyberpunk'],livro:['36-layout','37-layout-modelos','38-layout-editor']};
+const LAZY={rpg:['06-aparencia','07-mestre','08-tela-de-jogo','09-combate','10-aprender','11-mecanicas','19-mapa-secreto','20-painel-mover','28-zoom','29-telao','33-lojas','34-cyberpunk'],livro:['36-layout','59-vinhetas','37-layout-modelos','38-layout-editor']};
 const lazyOk={},lazyP={},LAZY_V=(/\?v=(\d+)/.exec(($('script[src*="js/01-base"]')||{}).src||'')||[,''])[1];
 function need(g){return lazyP[g]||(lazyP[g]=Promise.all(LAZY[g].map(f=>new Promise((ok,no)=>{const s=document.createElement('script');s.async=false;s.src=`js/${f}.js?v=${LAZY_V}`;s.onload=ok;s.onerror=()=>no(Object.assign(new Error('Não consegui carregar uma parte do app. Confira a internet e tente de novo.'),{f}));document.head.appendChild(s)}))).then(()=>{lazyOk[g]=true;(LAZY_CB[g]||[]).forEach(f=>f())}).catch(e=>{delete lazyP[g];console.warn('carregar',g,e);throw e}))}
 /* mostra a pena só se demorar */

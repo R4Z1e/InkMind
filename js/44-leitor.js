@@ -22,7 +22,7 @@ renderReader=async function(owner,pid,idx){
  const s=book.settings||{};[s.bodyFont,s.headFont].forEach(f=>f&&loadFont(f));const cf=rxCfg(),wide=!isPhone()&&innerWidth>=1100;
  const ib=(a,i,l,x='')=>`<button class="rx-b" data-act="${a}" title="${l}" aria-label="${l}" ${x}>${I(i)}</button>`;
  $('#app').innerHTML=`<div class="reader rx ${cf.toc&&wide?'rx-toc':''}" id="rx"><header class="rx-h">${ib('envBack','back','Voltar')}<div class="rx-t"><b>${esc(book.title)}</b><small id="rxWh"></small></div>
-   <nav class="rx-bt" aria-label="Leitura">${ib('rxToc','toc','Sumário','id="rxTb"')}${ib('rxMark','mark','Marcar esta página','id="rxMk"')}<button class="rx-b rx-aa" data-act="rxLook" id="rxAa" title="Aparência da leitura" aria-label="Aparência da leitura" aria-expanded="false">Aa</button>${ib('rxCm','chat','Comentários do capítulo','id="rxCb"')}${ib('rxMore','more','Mais opções')}</nav></header>
+   <nav class="rx-bt" aria-label="Leitura">${ib('rxToc','toc','Sumário','id="rxTb"')}${ib('rxMark','mark','Marcar esta página','id="rxMk"')}<button class="rx-b rx-aa" data-act="rxLook" id="rxAa" title="Aparência da leitura" aria-label="Aparência da leitura" aria-expanded="false">Aa</button>${ib('rxFull','expand','Tela cheia','id="rxFu" aria-pressed="false"')}${ib('rxCm','chat','Comentários do capítulo','id="rxCb"')}${ib('rxMore','more','Mais opções')}</nav></header>
   <i class="rx-pb" aria-hidden="true"><i id="rxPb"></i></i>
   <div class="rx-g"><aside class="rx-s" id="rxS" aria-label="Sumário"></aside>
    <div class="rd-scroll" id="rdScroll" tabindex="-1"><article class="paper rd-paper" id="rdPaper"><div class="ch-kicker" id="rdK"></div><h1 class="rd-title" id="rdT"></h1><div class="prose" id="rdBody"></div>
@@ -77,7 +77,7 @@ ACT.rxCh=el=>{if(rxOver())rxDrawer('');const i=+el.dataset.i;if(i!==RD.idx)IB.on
 
 /* ---------- aparência ---------- */
 function rxLookApply(){const c=rxCfg(),s=(RD.book&&RD.book.settings)||{},r=$('#rx'),p=$('#rdPaper');if(!r)return;r.dataset.bg=c.bg;if(c.ft)loadFont(c.ft);
- p.style.setProperty('--bf',fontStack(c.ft||s.bodyFont||'Literata'));p.style.setProperty('--hf',fontStack(s.headFont||'Fraunces'));p.style.setProperty('--fs',(c.fs||Math.max(17,+s.fontSize||18))+'px');p.style.setProperty('--lh',c.lh||s.lineHeight||1.7);p.style.setProperty('--align',c.al||(isPhone()?'left':(s.align||'justify')));p.style.setProperty('--ps',(+c.ps||0)+'em');p.classList.toggle('rx-ps',+c.ps>0);p.style.setProperty('--pw',c.w+'px')}
+ p.style.setProperty('--bf',fontStack(c.ft||s.bodyFont||'Literata'));p.style.setProperty('--hf',fontStack(s.headFont||'Fraunces'));p.classList.toggle('rx-of',!!c.ft);p.style.setProperty('--fs',(c.fs||Math.max(17,+s.fontSize||18))+'px');p.style.setProperty('--lh',c.lh||s.lineHeight||1.7);p.style.setProperty('--align',c.al||(isPhone()?'left':(s.align||'justify')));p.style.setProperty('--ps',(+c.ps||0)+'em');p.classList.toggle('rx-ps',+c.ps>0);p.style.setProperty('--pw',c.w+'px')}
 function rxLookDraw(){const c=rxCfg(),s=RD.book.settings||{},fs=c.fs||Math.max(17,+s.fontSize||18),lh=+(c.lh||s.lineHeight||1.7),seg=(k,L,v)=>`<div class="rx-sg" role="group">${L.map(([a,l])=>`<button data-act="rxOpt" data-k="${k}" data-v="${a}" class="${String(v)===String(a)?'on':''}" aria-pressed="${String(v)===String(a)}">${l}</button>`).join('')}</div>`;
  $('#rxL').innerHTML=`<div class="rx-bg" role="group" aria-label="Fundo">${RX_BG.map(([k,l])=>`<button data-act="rxOpt" data-k="bg" data-v="${k}" data-bg="${k}" class="${c.bg===k?'on':''}" aria-pressed="${c.bg===k}"><i>Aa</i>${l}</button>`).join('')}</div>
   <div class="rx-st"><span>Tamanho</span><button data-act="rxStep" data-k="fs" data-d="-1" aria-label="Diminuir a letra">A−</button><b>${fs}</b><button data-act="rxStep" data-k="fs" data-d="1" aria-label="Aumentar a letra">A+</button></div>
@@ -86,11 +86,11 @@ function rxLookDraw(){const c=rxCfg(),s=RD.book.settings||{},fs=c.fs||Math.max(1
 ACT.rxLook=()=>{const l=$('#rxL');l.hidden=!l.hidden;$('#rxAa').setAttribute('aria-expanded',!l.hidden);if(!l.hidden)rxLookDraw()};
 const rxKeep=x=>{const f=rxFrac();rxSet(x);rxLookApply();rxLookDraw();if(f>0)rxGo({f});rxHead()};
 ACT.rxOpt=el=>{const {k,v}={...el.dataset};rxKeep({[k]:k==='w'?+v:v})};
-ACT.rxStep=el=>{const c=rxCfg(),s=RD.book.settings||{},d=+el.dataset.d;rxKeep(el.dataset.k==='fs'?{fs:clamp((c.fs||Math.max(17,+s.fontSize||18))+d,14,32)}:{lh:clamp(Math.round((+(c.lh||s.lineHeight||1.7)+d*.1)*10)/10,1.2,2.4)})};
+ACT.rxStep=el=>{const c=rxCfg(),s=RD.book.settings||{},d=+el.dataset.d;rxKeep(el.dataset.k==='fs'?{fs:clamp((c.fs||Math.max(17,+s.fontSize||18))+d,9,40)}:{lh:clamp(Math.round((+(c.lh||s.lineHeight||1.7)+d*.1)*10)/10,1.2,2.4)})};
 ACT.rxReset=()=>rxKeep({bg:'',fs:0,lh:0,w:680,ft:'',af:0,ps:0,mg:'',al:'',sp:'',an:''});
 document.addEventListener('mousedown',e=>{const l=$('#rxL');if(l&&!l.hidden&&!l.contains(e.target)&&!e.target.closest('#rxAa')){l.hidden=true;$('#rxAa').setAttribute('aria-expanded',false)}});
 document.addEventListener('keydown',e=>{if(!$('#rx')||$('.ov')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.key==='Escape'){if(!$('#rxL').hidden)ACT.rxLook();else $('#rx').classList.remove('rx-cm')}else if(IB.on&&/^Arrow(Left|Right)$/.test(e.key)){if(!$('.ib-op,.ik-pop'))(e.shiftKey?ibChap:ibStep)(e.key==='ArrowRight'?1:-1)}else if(e.key==='ArrowRight'&&!$('#rdNext').disabled)$('#rdNext').click();else if(e.key==='ArrowLeft'&&!$('#rdPrev').disabled)$('#rdPrev').click()});
+ if(/^f$/i.test(e.key))ACT.rxFull();else if(e.key==='Escape'){if(!$('#rxL').hidden)ACT.rxLook();else if(RD.full&&!$('#rx').matches('.rx-toc,.rx-cm'))rxFull(0);else $('#rx').classList.remove('rx-cm')}else if(IB.on&&/^Arrow(Left|Right)$/.test(e.key)){if(!$('.ib-op,.ik-pop'))(e.shiftKey?ibChap:ibStep)(e.key==='ArrowRight'?1:-1)}else if(e.key==='ArrowRight'&&!$('#rdNext').disabled)$('#rdNext').click();else if(e.key==='ArrowLeft'&&!$('#rdPrev').disabled)$('#rdPrev').click()});
 
 /* ---------- mais opções ---------- */
 ACT.rxMore=el=>{const p=RD.p,mine=RD.owner===S.uid,x=libGet(RD.owner,RD.pid),me=socMe(p);
