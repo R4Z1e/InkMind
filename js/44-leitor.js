@@ -5,9 +5,10 @@
    quando é sobre um trecho, q (texto citado) e n (qual ocorrência do texto). */
 Object.assign(ICONS,{mark:'<path d="M7 4h10v16l-5-4-5 4z"/>',toc:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
  panL:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9.500 5v14"/>',panR:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M14.500 5v14"/>'});
-const RX_BG=[['tema','Do app'],['claro','Claro'],['escuro','Escuro'],['perg','Pergaminho']],RX_FT=[['','Do livro'],['Literata','Com serifa'],['Inter','Sem serifa']],RX_W=[[560,'Estreita'],[680,'Média'],[840,'Larga']];
+const RX_BG=[['creme','Clássico'],['perg','Envelhecido'],['escuro','Noturno'],['claro','Moderno'],['tema','Do app']],RX_FT=[['','Do livro'],['Literata','Com serifa'],['Inter','Sem serifa']],RX_W=[[560,'Estreita'],[680,'Média'],[840,'Larga']];
 const rxLoc=()=>{try{return JSON.parse(localStorage.getItem('ink.rd')||'null')}catch{return null}};
-const rxCfg=()=>Object.assign({bg:'tema',fs:0,lh:0,w:680,ft:'',toc:1},(VISITOR()?rxLoc():S.prefs.rd)||{});
+const rxCfg=()=>{const c=Object.assign({bg:'',fs:0,lh:0,w:680,ft:'',toc:1,md:'livro'},(VISITOR()?rxLoc():S.prefs.rd)||{});if(!c.bg)c.bg=c.md==='rolo'?'tema':'creme';return c};
+let rxNear=(a,b)=>Math.abs(a-b)<.015;
 const rxSaveT=debounce(()=>savePrefs(),1200);
 function rxSet(x){const c=Object.assign(rxCfg(),x);if(VISITOR()){try{localStorage.setItem('ink.rd',JSON.stringify(c))}catch{}}else{S.prefs.rd=c;rxSaveT()}return c}
 const rxKey=()=>RD.owner+'__'+RD.pid,rxCh=()=>((RD.book&&RD.book.toc)||[])[RD.idx]||{};
@@ -29,7 +30,7 @@ renderReader=async function(owner,pid,idx){
    <aside class="rx-s rx-c" id="rxC" aria-label="Comentários do capítulo"></aside><div class="rx-sc" data-act="rxClose"></div></div>
   <select id="rdCh" hidden>${(book.toc||[]).map((c,i)=>`<option value="${i}">${i+1}</option>`).join('')}</select><div class="rx-l" id="rxL" hidden></div></div>`;
  $('#rdBody').classList.toggle('web',s.paraStyle==='web');$('#rdBody').classList.toggle('dropcap',!!s.dropcap);rxLookApply();
- $('#rdPrev').onclick=()=>showReaderCh(RD.idx-1);$('#rdNext').onclick=()=>showReaderCh(RD.idx+1);
+ $('#rdPrev').onclick=()=>IB.on?ibTurn(-1,()=>showReaderCh(RD.idx-1)):showReaderCh(RD.idx-1);$('#rdNext').onclick=()=>IB.on?ibTurn(1,()=>showReaderCh(RD.idx+1)):showReaderCh(RD.idx+1);
  $('#rdScroll').addEventListener('scroll',rxScroll,{passive:true});
  await showReaderCh(RD.idx);
  await loadPubs();if(!$('#rx')||RD.pid!==pid)return;RD.p=pubFind(owner,pid)||RD.p;rxSide();rxSocial()
@@ -54,7 +55,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#rx')){
 {const _b=ACT.envBack;ACT.envBack=function(...a){if($('#rx')){rxPos(true);if(RD.dirty){RD.dirty=0;savePrefs()}}return _b.apply(this,a)}}
 function rxHist(i){if(VISITOR()||RD.owner===S.uid||S.backend!=='cloud')return;const c=(RD.book.toc||[])[i];if(!c)return;const H=S.prefs.hist=S.prefs.hist||[],j=H.findIndex(h=>h.o===RD.owner&&h.id===RD.pid&&h.i===i);if(j>=0)H.splice(j,1);H.unshift({o:RD.owner,id:RD.pid,i,t:String(RD.book.title||'').slice(0,120),n:String(c.title||'').slice(0,80),at:Date.now()});if(H.length>60)H.length=60}
 const rxMarks=()=>((S.prefs.mk||{})[rxKey()]||[]);
-const rxMarkHere=()=>{const f=rxFrac(),c=rxCh().id;return rxMarks().find(m=>m.c===c&&Math.abs(m.f-f)<.015)};
+const rxMarkHere=()=>{const f=rxFrac(),c=rxCh().id;return rxMarks().find(m=>m.c===c&&rxNear(m.f,f))};
 function rxSnip(){const s=$('#rdScroll').getBoundingClientRect().top+70,el=[...$('#rdBody').children].find(e=>e.getBoundingClientRect().bottom>s&&e.textContent.trim());return el?el.textContent.trim().slice(0,90):''}
 function rxMarkAdd(f,q){if(VISITOR())return visitorBlock('usar marcadores');const M=S.prefs.mk=S.prefs.mk||{},k=rxKey(),L=M[k]=M[k]||[];if(L.length>=40)return toast('São até 40 marcadores por livro. Apague algum antigo.');L.push({id:uid(),c:rxCh().id,f:Math.round(f*1000)/1000,q:q.slice(0,90),t:Date.now()});savePrefs();rxHead();rxSide();toast('Página marcada')}
 function rxMarkDel(id){const M=S.prefs.mk||{},k=rxKey();M[k]=(M[k]||[]).filter(m=>m.id!==id);if(!M[k].length)delete M[k];savePrefs();rxHead();rxSide()}
@@ -85,10 +86,10 @@ ACT.rxLook=()=>{const l=$('#rxL');l.hidden=!l.hidden;$('#rxAa').setAttribute('ar
 const rxKeep=x=>{const f=rxFrac();rxSet(x);rxLookApply();rxLookDraw();if(f>0)rxGo({f});rxHead()};
 ACT.rxOpt=el=>{const {k,v}={...el.dataset};rxKeep({[k]:k==='w'?+v:v})};
 ACT.rxStep=el=>{const c=rxCfg(),s=RD.book.settings||{},d=+el.dataset.d;rxKeep(el.dataset.k==='fs'?{fs:clamp((c.fs||Math.max(17,+s.fontSize||18))+d,14,32)}:{lh:clamp(Math.round((+(c.lh||s.lineHeight||1.7)+d*.1)*10)/10,1.2,2.4)})};
-ACT.rxReset=()=>rxKeep({bg:'tema',fs:0,lh:0,w:680,ft:''});
+ACT.rxReset=()=>rxKeep({bg:'',fs:0,lh:0,w:680,ft:'',af:0});
 document.addEventListener('mousedown',e=>{const l=$('#rxL');if(l&&!l.hidden&&!l.contains(e.target)&&!e.target.closest('#rxAa')){l.hidden=true;$('#rxAa').setAttribute('aria-expanded',false)}});
 document.addEventListener('keydown',e=>{if(!$('#rx')||$('.ov')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.key==='Escape'){if(!$('#rxL').hidden)ACT.rxLook();else $('#rx').classList.remove('rx-cm')}else if(e.key==='ArrowRight'&&!$('#rdNext').disabled)$('#rdNext').click();else if(e.key==='ArrowLeft'&&!$('#rdPrev').disabled)$('#rdPrev').click()});
+ if(e.key==='Escape'){if(!$('#rxL').hidden)ACT.rxLook();else $('#rx').classList.remove('rx-cm')}else if(IB.on&&/^Arrow(Left|Right)$/.test(e.key)){if(!$('.ib-op,.ik-pop'))ibStep(e.key==='ArrowRight'?1:-1)}else if(e.key==='ArrowRight'&&!$('#rdNext').disabled)$('#rdNext').click();else if(e.key==='ArrowLeft'&&!$('#rdPrev').disabled)$('#rdPrev').click()});
 
 /* ---------- mais opções ---------- */
 ACT.rxMore=el=>{const p=RD.p,mine=RD.owner===S.uid,x=libGet(RD.owner,RD.pid),me=socMe(p);
