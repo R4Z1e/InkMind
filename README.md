@@ -2,7 +2,7 @@
 
 Escreva • Publique • Jogue • Viva suas histórias
 
-**Versão atual:** v56 — 24/12/2026 (A apresentação aparece sempre antes da tela de entrar, também no app instalado)
+**Versão atual:** v57 — 24/12/2026 (Página Livros como livraria: destaque, gêneros ilustrados, mais lidos, em ascensão e contador real de leitores)
 
 App para escrever livros e criar/jogar RPG de mesa: editor com ferramentas do Word, compêndio do mundo, visualização de impressão com sumário automático, exportação (PDF, Word, EPUB, HTML, Markdown, TXT) e mesa de RPG com mapas, fichas e dados.
 

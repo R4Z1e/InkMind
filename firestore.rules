@@ -211,6 +211,33 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Leitores de cada obra: só o número é público. Cada conta soma 1 vez por obra; o autor não soma na dele.
+    // O número só sobe de 1 em 1 e só junto com a marca da pessoa (gravados de uma vez), que ninguém mais consegue ler.
+    function rdWeek() { return int(math.floor(request.time.toMillis() / 604800000.0)); }
+    function rdNew(k) {
+      return fullUser() && k.split('__')[0] != me() &&
+        !exists(/databases/$(database)/documents/reads/$(k)/u/$(me())) &&
+        existsAfter(/databases/$(database)/documents/reads/$(k)/u/$(me()));
+    }
+    function rdShape(d) { return d.keys().hasOnly(['n', 'wk', 'wn']) && d.n is int && d.wn is int && d.wk == rdWeek(); }
+    match /reads/{k} {
+      allow read: if true;
+      allow create: if rdNew(k) && rdShape(request.resource.data) && request.resource.data.n == 1 && request.resource.data.wn == 1 &&
+        exists(/databases/$(database)/documents/pubs/$(k.split('__')[0])/books/$(k.split('__')[1]));
+      allow update: if rdNew(k) && rdShape(request.resource.data) && request.resource.data.n == resource.data.n + 1 &&
+        request.resource.data.wn == (resource.data.wk == rdWeek() ? resource.data.wn + 1 : 1);
+      allow delete: if isAdmin();
+      match /u/{uid} {
+        allow get: if signedIn() && me() == uid;
+        allow create: if fullUser() && me() == uid && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t is int;
+      }
+    }
+    // Obra em destaque na página Livros: a administração escolhe
+    match /vitrine/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Imagens enviadas: leitura pública (endereços impossíveis de adivinhar); só o dono cria/apaga
     match /blobs/{id} {
       allow get: if true;

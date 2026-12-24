@@ -80,7 +80,8 @@ function mockRule(op, path, next, prev) {
     if (!join && !leave) deny(); return;
   }
   if (seg[0] === 'pubs' && op !== 'get' && seg[1] !== me) deny();
-  if (seg[0] === 'hidden' && op !== 'get' && !isAdm()) deny();
+  if ((seg[0] === 'hidden' || seg[0] === 'vitrine') && op !== 'get' && !isAdm()) deny();
+  if (seg[0] === 'reads' && (op !== 'get' || (seg[2] === 'u' && seg[3] !== me))) deny();   // só pelo MOCK_COMMIT, abaixo
   if (seg[0] === 'invites' && (op === 'create' || op === 'update')) { const g = read('games/' + next.gid); if (!g || g.masterId !== me) deny(); }
 }
 function emit(path) { for (const l of [...listeners]) if (l.match(path)) l.fire(); }
@@ -95,6 +96,15 @@ function colDocs(q) {
   out.sort();
   return out.map(snapOf).filter(s => (q.wheres || []).every(w => { const v = getAt(s.data(), w.f.split('.')); switch (w.op) { case '==': return v === w.v; case 'array-contains': return Array.isArray(v) && v.includes(w.v); case '>': return v > w.v; case '<': return v < w.v; case '>=': return v >= w.v; case '<=': return v <= w.v; case 'in': return Array.isArray(w.v) && w.v.includes(v); default: throw fsErr('invalid-argument', 'op ' + w.op); } }));
 }
+// gravação conjunta (marca + número), com as mesmas condições de firestore.rules
+window.MOCK_COMMIT = async body => {
+  const me = uidNow(), [a, b] = body.writes, pa = a.update.name.slice(1), pb = b.update.name.slice(1), k = pb.split('/')[1], iv = (w, f) => +(w.update.fields[f] || {}).integerValue;
+  const [ow, id] = k.split('__'), prev = read(pb), wk = Math.floor(Date.now() / 6048e5), n = iv(b, 'n'), wn = iv(b, 'wn');
+  if (!me || anonNow() || ow === me || pa !== `reads/${k}/u/${me}` || iv(b, 'wk') !== wk) return 403;
+  if (read(pa) || !!prev !== b.currentDocument.exists) return 409;
+  if (prev ? n !== prev.n + 1 || wn !== (prev.wk === wk ? prev.wn + 1 : 1) : n !== 1 || wn !== 1 || !read(`pubs/${ow}/books/${id}`)) return 403;
+  write(pa, { t: iv(a, 't') }); write(pb, { n, wk, wn }); return 200;
+};
 export const F = {
   FieldPath,
   deleteField: () => ({ __del: true }),
